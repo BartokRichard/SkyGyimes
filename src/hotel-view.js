@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-const START_DEGREES = -36;
+const START_DEGREES = -51;
+const START_POLAR_ANGLE = Math.PI / 2 + .045;
 const ENTRY_DURATION = 1650;
 const START_ANGLE = THREE.MathUtils.degToRad(START_DEGREES);
 const MIN_ZOOM = 0.72;
@@ -87,12 +88,13 @@ function makeFallback(container, events) {
   surface.append(photo);
   container.append(surface);
   let angle = 0;
-  let zoomFactor = 1.12;
+  let zoomFactor = 1;
   let frame = 0;
   let entering = false;
 
   function update() {
-    photo.style.transform = `translateX(${angle}%) scale(${zoomFactor})`;
+    const coverZoom = Math.max(zoomFactor, 1 + Math.abs(angle) / 50);
+    photo.style.transform = `translateX(${angle}%) scale(${coverZoom})`;
   }
   function enter(event) {
     if (entering) return;
@@ -126,13 +128,13 @@ function makeFallback(container, events) {
     },
     zoom(delta) {
       if (entering) return;
-      zoomFactor = THREE.MathUtils.clamp(zoomFactor + delta, 1.12, MAX_ZOOM);
+      zoomFactor = THREE.MathUtils.clamp(zoomFactor + delta, 1, MAX_ZOOM);
       update();
     },
     reset() {
       if (entering) return;
       angle = 0;
-      zoomFactor = 1.12;
+      zoomFactor = 1;
       update();
     },
   };
@@ -160,110 +162,104 @@ function entryEase(t) {
   return t * t * (3 - 2 * t);
 }
 
-function makeEnvironment(scene) {
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(160, 32, 24),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      vertexShader: `varying vec3 worldPoint;
-        void main() { worldPoint = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `varying vec3 worldPoint;
-        void main() {
-          vec3 point = normalize(worldPoint);
-          float height = smoothstep(-0.09, 0.73, point.y);
-          vec3 sky = mix(vec3(0.72,0.77,0.76), vec3(0.29,0.48,0.63), height);
-          sky += pow(max(dot(point, normalize(vec3(-0.65,0.18,0.7))),0.0),7.0) * vec3(0.15,0.075,0.034);
-          gl_FragColor = vec4(sky, 1.0);
-        }`,
-    }),
-  );
-  scene.add(sky);
-  scene.fog = new THREE.FogExp2(0xacc1b7, 0.007);
-
-  const hemisphere = new THREE.HemisphereLight(0xd5e7ee, 0x898c74, 2.15);
-  const key = new THREE.DirectionalLight(0xffe6c8, 2.65);
-  key.position.set(-12, 20, 12);
-  const back = new THREE.DirectionalLight(0xb7d8ed, 0.75);
-  back.position.set(13, 11, -16);
-  scene.add(hemisphere, key, back);
-
-  let seed = 193;
+function makeSurfaceMaps() {
+  let randomSeed = 829;
   function random() {
-    seed = (1664525 * seed + 1013904223) >>> 0;
-    return seed / 4294967296;
+    randomSeed = (1664525 * randomSeed + 1013904223) >>> 0;
+    return randomSeed / 4294967296;
   }
 
-  const grassMaterial = new THREE.MeshStandardMaterial({ color: 0x667847, roughness: 0.98 });
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(125, 64), grassMaterial);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.07;
-  scene.add(ground);
-
-  for (let row = 0; row < 2; row += 1) {
-    const positions = [];
-    const indices = [];
-    const segments = 94;
-    const baseRadius = 56 + row * 28;
-    for (let index = 0; index <= segments; index += 1) {
-      const theta = index / segments * Math.PI * 2;
-      const distance = baseRadius + 6 * Math.sin(theta * 9 + row);
-      const height = 5 + row * 7 + 4.2 * Math.sin(theta * 4 + row) ** 2 + 5.2 * Math.sin(theta * 7 + row) ** 2 + random() * 1.5;
-      const x = Math.cos(theta) * distance;
-      const z = Math.sin(theta) * distance;
-      positions.push(x, height, z, x * 0.67, -0.12, z * 0.67);
-      if (index < segments) {
-        const start = index * 2;
-        indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
+  function paint(base, direction, repeats = 1) {
+    const canvas = document.createElement('canvas');
+    const size = 256;
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d');
+    context.fillStyle = base;
+    context.fillRect(0, 0, size, size);
+    for (let i = 0; i < 3300; i++) {
+      const alpha = .02 + random() * .14;
+      context.fillStyle = random() > .56 ? `rgba(20,12,5,${alpha})` : `rgba(255,244,218,${alpha})`;
+      const x = random() * size;
+      const y = random() * size;
+      if (direction === 'wood') {
+        context.fillRect(x, y, .26 + random() * 1.9, 18 + random() * 80);
+      } else {
+        const width = 1 + random() * (direction === 'grass' ? 12 : 4);
+        context.fillRect(x, y, width, width * .62);
       }
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    const material = new THREE.MeshStandardMaterial({ color: row ? 0x788d7a : 0x536d4a, roughness: 1, side: THREE.DoubleSide });
-    scene.add(new THREE.Mesh(geometry, material));
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(repeats, repeats);
+    texture.anisotropy = 4;
+    return texture;
   }
 
-  const firGeometry = new THREE.ConeGeometry(1, 1, 7);
-  const firMaterial = new THREE.MeshStandardMaterial({ color: 0x354b35, roughness: 1 });
-  const treeCount = 114;
-  const firs = new THREE.InstancedMesh(firGeometry, firMaterial, treeCount * 3);
-  const helper = new THREE.Object3D();
-  for (let index = 0; index < treeCount; index += 1) {
-    const distance = 24 + random() * 43;
-    const theta = random() * 2 * Math.PI;
-    const height = 1.9 + random() * 4.7;
-    for (let level = 0; level < 3; level += 1) {
-      const width = height * (0.25 - level * 0.05);
-      helper.position.set(Math.cos(theta) * distance, height * (0.34 + level * 0.21), Math.sin(theta) * distance);
-      helper.rotation.y = theta;
-      helper.scale.set(width, height * 0.54, width);
-      helper.updateMatrix();
-      firs.setMatrixAt(index * 3 + level, helper.matrix);
-    }
-  }
-  scene.add(firs);
+  return {
+    grass: paint('#a0a58a', 'grass', 49),
+    stone: paint('#e0dcd2', 'stone'),
+    wood: paint('#e2d4c2', 'wood'),
+  };
 }
 
-function makeHotel(scene) {
+function makeEnvironment(scene, maps) {
+  scene.background = new THREE.Color(0xb4c9d6);
+  scene.fog = new THREE.FogExp2(0xb5c4ba, .004);
+  const hemisphere = new THREE.HemisphereLight(0xe6eff9, 0xaaa084, 1.40);
+  const sun = new THREE.DirectionalLight(0xffe6c6, 2.45);
+  sun.position.set(-22, 32, 19);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.camera.left = -29;
+  sun.shadow.camera.right = 29;
+  sun.shadow.camera.top = 24;
+  sun.shadow.camera.bottom = -24;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 92;
+  sun.shadow.normalBias = .025;
+  sun.shadow.bias = -.00012;
+  sun.shadow.radius = 2.4;
+  scene.add(hemisphere, sun);
+
+  const grass = new THREE.MeshStandardMaterial({ color: 0x718051, map: maps.grass, roughness: 1 });
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(57, 64), grass);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -.075;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  return sun;
+}
+
+function makeHotel(scene, maps) {
   const building = new THREE.Group();
   scene.add(building);
   const surface = (color, roughness = .9) => new THREE.MeshStandardMaterial({ color, roughness });
-  const stone = surface(0xc8bcac);
-  const white = surface(0xd0cec0);
+  const stone = surface(0xc6b9a6);
+  stone.map = maps.stone;
+  const white = surface(0xe2e1d8);
+  white.map = maps.stone;
   const frame = surface(0x4c5049, .56);
   const slate = surface(0x444c4e, .82);
   const soffit = surface(0x6a665b);
   const slab = surface(0x96948b);
   const recess = surface(0x71624f);
-  const interior = new THREE.MeshStandardMaterial({ color: 0x977347, emissive: 0xc98d4c, emissiveIntensity: .28 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x82999e, metalness: .13, roughness: .42, opacity: .53, transparent: true });
+  const interior = new THREE.MeshStandardMaterial({ color: 0x544e42, emissive: 0xc98d4c, emissiveIntensity: .08 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x899ca1, metalness: .69, roughness: .24, opacity: .78, transparent: true });
   const blinds = surface(0xb4a38c);
   const wood = surface(0xad7542);
   const fins = [surface(0xbcbeb4), surface(0xd9d8c8), surface(0xa6a89e)];
-  const grain = [0x9e6d44, 0xa9774b, 0xb58150, 0x93633d, 0xb17e4f, 0x84613e].map(color => surface(color));
-  const paving = [0x8c8b83, 0x96948a, 0x9d9a8f, 0xa5a095].map(color => surface(color));
+  const grain = [0xac7449, 0xb17d52, 0xb78256, 0xa8734c, 0xb38050, 0xb07d4f].map(color => {
+    const material = surface(color, .78);
+    material.map = maps.wood;
+    return material;
+  });
+  const paving = [0x95948c, 0x9a9890, 0x9d9a91, 0xa19e96].map(color => {
+    const material = surface(color);
+    material.map = maps.stone;
+    return material;
+  });
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const batches = new Map();
   const targets = [];
@@ -276,6 +272,8 @@ function makeHotel(scene) {
     mesh.scale.set(width, height, depth);
     mesh.rotation.z = rotation;
     parent.add(mesh);
+    mesh.castShadow = block;
+    mesh.receiveShadow = true;
     if (block) {
       blockers.push(mesh);
     } else {
@@ -311,14 +309,13 @@ function makeHotel(scene) {
     }
   }
 
-  function longRoof(parent, span, depth, height, offset = 0) {
-    const rise = .48;
-    const sheet = box(parent, span, .20, depth, 0, height, offset, slate, {
+  function longRoof(parent, span, depth, height, rise = .48) {
+    const sheet = box(parent, span, .20, depth, 0, height, 0, slate, {
       block: true, rotation: Math.atan2(-rise, span),
     });
-    box(parent, span - .13, .11, depth - .16, 0, height - .145, offset, soffit, { rotation: sheet.rotation.z });
+    box(parent, span - .13, .11, depth - .16, 0, height - .145, 0, soffit, { rotation: sheet.rotation.z });
     for (let x = -span / 2 + .38; x <= span / 2 - .12; x += .68) {
-      box(parent, .025, .022, depth - .05, x, height - x * rise / span + .108, offset, soffit);
+      box(parent, .025, .022, depth - .05, x, height - x * rise / span + .108, 0, soffit);
     }
   }
 
@@ -326,12 +323,13 @@ function makeHotel(scene) {
   const depth = 9.2;
   const plinth = 2.45;
   const woodTop = 7.15;
-  const roofY = 10.1;
+  const roofY = 10.48;
+  const mainRoofRise = 1.22;
 
   box(building, width - .43, plinth, depth - .61, 0, plinth / 2, 0, stone, { block: true });
   box(building, width, woodTop - plinth, depth, 0, (woodTop + plinth) / 2, 0, wood, { block: true });
   box(building, width - .14, roofY - woodTop, depth - .14, 0, (roofY + woodTop) / 2, 0, recess, { block: true });
-  longRoof(building, width + 1.38, depth + 1.53, roofY + .15);
+  longRoof(building, width + 1.52, depth + 1.86, roofY + .17, mainRoofRise);
 
   const faces = [
     { face: facade(building, 0, depth / 2, 0), span: width, front: true },
@@ -377,14 +375,15 @@ function makeHotel(scene) {
     const slats = Math.floor(span / .325);
     for (let i = 0; i < slats; i++) {
       const x = (i - (slats - 1) / 2) * span / slats;
-      const roofOffset = front ? -x * .023 : face.rotation.y === Math.PI ? x * .023 : end ? .22 : -.22;
+      const slope = mainRoofRise / (width + 1.52);
+      const roofOffset = span === width ? (front ? -x : x) * slope : (end ? 1 : -1) * width * slope / 2;
       const top = roofY + roofOffset;
       box(face, .085, top - woodTop, .22, x, (top + woodTop) / 2, .133, fins[i % fins.length]);
     }
   }
 
   const annex = new THREE.Group();
-  annex.position.set(14.55, 0, -.68);
+  annex.position.set(14.95, 0, 1.25);
   building.add(annex);
   const annexWidth = 9.1;
   const annexDepth = 5.8;
@@ -436,6 +435,8 @@ function makeHotel(scene) {
   building.updateMatrixWorld(true);
   for (const [material, meshes] of batches) {
     const batch = new THREE.InstancedMesh(geometry, material, meshes.length);
+    batch.receiveShadow = true;
+    batch.castShadow = fins.includes(material);
     meshes.forEach((mesh, index) => {
       matrix.copy(mesh.matrixWorld);
       batch.setMatrixAt(index, matrix);
@@ -459,16 +460,34 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   }
 
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
+  canvas.className = 'hotel-exterior-canvas';
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'A hotel forgatható 3D modellje. A nyílgombokkal forgatható, Enterrel beléphetsz a mintaszobába.');
   container.append(canvas);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.86;
+  renderer.toneMappingExposure = .92;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const scene = new THREE.Scene();
-  makeEnvironment(scene);
-  const { targets, blockers } = makeHotel(scene);
+  const maps = makeSurfaceMaps();
+  const sun = makeEnvironment(scene, maps);
+  const { targets, blockers } = makeHotel(scene, maps);
+  let disposed = false;
+  const valley = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}media/hotel-valley.webp`, texture => {
+    if (disposed) return;
+    scene.background = texture;
+    scene.environment = texture;
+    scene.backgroundRotation.y = -.8;
+    scene.environmentRotation.y = -.8;
+    scene.environmentIntensity = .65;
+    environmentReady();
+  }, undefined, environmentReady);
+  valley.mapping = THREE.EquirectangularReflectionMapping;
+  valley.colorSpace = THREE.SRGBColorSpace;
   const pickables = [...targets, ...blockers];
   const windows = new Set(targets);
   const outlineGeometry = new THREE.EdgesGeometry(targets[0].geometry);
@@ -479,13 +498,13 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   scene.add(outline);
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 290);
-  const focus = new THREE.Vector3(2.6, 4.45, -.85);
-  const cameraOffset = new THREE.Spherical(39, Math.PI / 2 - .135, START_ANGLE);
+  const camera = new THREE.PerspectiveCamera(38, 1, .05, 290);
+  const focus = new THREE.Vector3(1.7, 5.1, -.1);
+  const cameraOffset = new THREE.Spherical(37, START_POLAR_ANGLE, START_ANGLE);
   const desired = cameraOffset.clone();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let zoomFactor = 1;
-  let distance = 39;
+  let distance = 37;
   let frame = 0;
   let lastFrame = 0;
   let flight = null;
@@ -495,6 +514,12 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   const normal = new THREE.Vector3();
   const vector = new THREE.Vector3();
   const look = new THREE.Vector3();
+
+  function environmentReady() {
+    if (disposed) return;
+    canvas.dataset.environment = 'ready';
+    requestRender();
+  }
 
   function requestRender() {
     if (!frame) frame = window.requestAnimationFrame(render);
@@ -608,7 +633,7 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
     if (clientWidth === 0 || clientHeight === 0) return;
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
-    distance = Math.max(36, 47 / camera.aspect);
+    distance = Math.max(38.5, 43 / camera.aspect);
     desired.radius = distance / zoomFactor;
     cameraOffset.radius = desired.radius;
     renderer.setSize(clientWidth, clientHeight, false);
@@ -621,7 +646,7 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
       if (flight) return;
       showWindow(null);
       desired.theta += THREE.MathUtils.degToRad(delta);
-      desired.phi = THREE.MathUtils.clamp(desired.phi - THREE.MathUtils.degToRad(elevation), 0.91, 1.58);
+      desired.phi = THREE.MathUtils.clamp(desired.phi - THREE.MathUtils.degToRad(elevation), .91, 1.66);
       requestRender();
     },
     zoom(delta) {
@@ -634,7 +659,7 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
       if (flight) return;
       showWindow(null);
       desired.theta += Math.atan2(Math.sin(START_ANGLE - desired.theta), Math.cos(START_ANGLE - desired.theta));
-      desired.phi = Math.PI / 2 - .135;
+      desired.phi = START_POLAR_ANGLE;
       zoomFactor = 1;
       desired.radius = distance;
       requestRender();
@@ -653,6 +678,10 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
     zoom: actions.zoom,
     reset: actions.reset,
     destroy() {
+      disposed = true;
+      valley.dispose();
+      sun.shadow.dispose();
+      Object.values(maps).forEach(texture => texture.dispose());
       window.cancelAnimationFrame(frame);
       disconnect();
       canvas.removeEventListener('pointerleave', clearHover);

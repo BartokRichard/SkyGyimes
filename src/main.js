@@ -77,19 +77,19 @@ const scenes = {
   exterior: {
     title: 'A hotel kívülről', mapName: 'Forgatható épület', icon: 'compass', file: 'hotel',
     detail: 'Forgasd körbe a hotelt, majd válassz egy szobaablakot. A kamera az ablakon át vezet a bemutatószobába.',
-    alt: 'A SkiGyimes hotel fa lamellás homlokzata és alsó szárnya', next: 'room',
+    alt: 'A SkiGyimes hotel fa lamellás homlokzata és alsó szárnya', next: 'room', zoom: 1,
   },
   room: {
     title: 'A bemutatószoba', mapName: 'Bemutatószoba', icon: 'bed-double', file: 'room',
-    detail: 'Lépj be a mintaszobába. Nézz ki az ablakon, vagy válts széles panorámanézetre.',
-    alt: 'Egy meleg fényű hegyvidéki szoba franciaággyal és panorámaablakkal',
+    detail: 'Nézz körül a fotók alapján berendezett mintaszobában, vagy fordulj az erkélyajtó felé a panorámában.',
+    alt: 'Két összetolt ágy fehér ágyneművel, fa hátfallal és világos fotellel',
     next: 'panorama', zoom: 1.14, x: .5, y: .5,
     pins: [['panorama', 61, 46, 'Szétnézek a szobában']],
   },
   panorama: {
     title: 'Szobapanoráma', mapName: 'Szobapanoráma', icon: 'compass', file: 'room-alt',
-    detail: 'Húzd a képet, hogy az ablak, az ágy és a bejárat felé is körülnézhess.',
-    alt: 'A hotel bemutatószobájának panorámája az ablakkal, ággyal és ajtóval',
+    detail: 'Húzd a képet az erkélyajtó, az ágyak vagy a tévé és az íróasztal felé.',
+    alt: 'A bemutatószoba panorámája a függönyös erkélyajtóval, ágyakkal, tévével és íróasztallal',
     next: 'exterior', zoom: 1.14, x: .5, y: .5,
   },
 };

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
-const START_YAW = -16;
-const START_PITCH = -2;
-const MAX_YAW = 102;
+const START_YAW = 13;
+const START_PITCH = -11;
 const MAX_PITCH = 35;
-const BASE_FOV = 56;
+const BASE_FOV = 67;
+const PANORAMA_SPAN = 260;
 
 export function mountRoom(container, { onInteraction = () => {} } = {}) {
   const canvas = document.createElement('canvas');
@@ -28,6 +28,7 @@ export function mountRoom(container, { onInteraction = () => {} } = {}) {
       pitch: { value: 0 },
       aspect: { value: 1 },
       field: { value: 1 },
+      span: { value: THREE.MathUtils.degToRad(PANORAMA_SPAN) },
     },
     vertexShader: `
       varying vec2 screenPosition;
@@ -43,6 +44,7 @@ export function mountRoom(container, { onInteraction = () => {} } = {}) {
       uniform float pitch;
       uniform float aspect;
       uniform float field;
+      uniform float span;
       varying vec2 screenPosition;
 
       void main() {
@@ -50,7 +52,7 @@ export function mountRoom(container, { onInteraction = () => {} } = {}) {
         float rise = ray.y * cos(pitch) + ray.z * sin(pitch);
         float forward = ray.z * cos(pitch) - ray.y * sin(pitch);
         vec2 uv = vec2(
-          0.5 + (atan(ray.x, forward) + yaw) / 6.28318530718,
+          0.5 + (atan(ray.x, forward) + yaw) / span,
           0.5 + asin(clamp(rise, -1.0, 1.0)) / 3.14159265359
         );
         gl_FragColor = texture2D(panorama, uv);
@@ -77,9 +79,15 @@ export function mountRoom(container, { onInteraction = () => {} } = {}) {
 
   function draw() {
     if (!isReady || destroyed) return;
+    const pitchRadians = THREE.MathUtils.degToRad(pitch);
+    const field = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / zoomFactor / 2));
+    const forward = Math.cos(pitchRadians) - field * Math.abs(Math.sin(pitchRadians));
+    const edge = THREE.MathUtils.radToDeg(Math.atan2(material.uniforms.aspect.value * field, forward));
+    const yawLimit = Math.max(0, PANORAMA_SPAN / 2 - edge - 2);
+    yaw = THREE.MathUtils.clamp(yaw, -yawLimit, yawLimit);
     material.uniforms.yaw.value = THREE.MathUtils.degToRad(yaw);
-    material.uniforms.pitch.value = THREE.MathUtils.degToRad(pitch);
-    material.uniforms.field.value = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / zoomFactor / 2));
+    material.uniforms.pitch.value = pitchRadians;
+    material.uniforms.field.value = field;
     renderer.render(scene, camera);
   }
 
@@ -92,7 +100,7 @@ export function mountRoom(container, { onInteraction = () => {} } = {}) {
   }
 
   function rotate(delta, elevation = 0) {
-    yaw = THREE.MathUtils.clamp(yaw + delta, -MAX_YAW, MAX_YAW);
+    yaw += delta;
     pitch = THREE.MathUtils.clamp(pitch + elevation, -MAX_PITCH, MAX_PITCH);
     draw();
     onInteraction('rotate');

@@ -64,7 +64,7 @@ h2 em { font-weight: 500; }
 .experience-card { display: block; position: relative; aspect-ratio: 1.71; min-height: 240px; border-radius: 9px; isolation: isolate; overflow: hidden; color: #fffaf1; background: #353c34; }
 .experience-card img, .card-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .experience-card img { transition: transform .45s; object-position: center 57%; }
-.hotel-card img { object-position: center 56%; }
+.hotel-card img { object-position: center; }
 .experience-card:hover img, .experience-card:focus-visible img { transform: scale(1.05); }
 .card-shade { background: linear-gradient(0deg, #141b17e8, #151b1830 57%, transparent 76%); }
 .card-chip { position: absolute; top: 17px; left: 17px; background: #202820d9; padding: 7px 10px; font-size: 9px; font-weight: 830; letter-spacing: .13em; border: 1px solid #fffaef38; border-radius: 3px; display: inline-flex; align-items: center; gap: 7px; }
@@ -99,6 +99,7 @@ h2 em { font-weight: 500; }
 .model-layer { pointer-events: none; }
 .model-layer.model-ready { pointer-events: auto; }
 .model-layer canvas { display: block; touch-action: none; }
+.hotel-exterior-canvas:not([data-environment="ready"]) { opacity: 0; pointer-events: none; }
 .hotel-arrival, .hotel-fallback { position: absolute; inset: 0; overflow: hidden; }
 .hotel-arrival { opacity: 0; pointer-events: none; z-index: 1; }
 .hotel-arrival-ready { opacity: var(--arrival-opacity, 0); }

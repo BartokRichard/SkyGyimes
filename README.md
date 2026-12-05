@@ -18,6 +18,8 @@ A gyártási build a GitHub Pages `/SkyGyimes/` útvonalát használja. A `main`
 
 A hotelmodellt és a szobapanorámát a böngésző WebGL-lel jeleníti meg. A kamera a kiválasztott ablakhoz siklik, majd feltárul a bemutatószoba. WebGL nélkül mozgatható képeken lehet megnézni a külsőt és a szobát. A böngésző csökkentett mozgás beállításával a belépés közvetlen.
 
+A hotel kártyájához használt `hotel.webp` a 3D nézet nyitóképéből készült. A `room-alt.webp` a helyszíni fotók alapján rekonstruált szobapanoráma. A belépéskor látható `room.webp` ugyanezen panoráma perspektivikus nézete.
+
 ## Képek és minták
 
 A `public/media/` alatti saját generált WebP látványtervek és a belőlük készített rövid MP4 klip jelzik a javasolt élményt. A tetőterasz kerek medencéjéhez, világos korlátjához és a vidéki környezethez a felhasználó által küldött SkiGyimes-fotó adott támpontot. A havas látvány referenciafotója fölvonómentes téli változatot inspirált. A pontos helyszíni elrendezés, homlokzat, szoba és beltér helyszíni képekkel pontosítható. A hivatalos SkiGyimes-oldal a munka során nem volt elérhető a felhőkörnyezetből.
