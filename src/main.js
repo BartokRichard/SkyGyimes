@@ -76,8 +76,8 @@ const scenes = {
   },
   exterior: {
     title: 'A hotel kívülről', mapName: 'Forgatható épület', icon: 'compass', file: 'hotel',
-    detail: 'Forgasd körbe a hotelt, és kattints bármelyik megvilágított ablakra a belépéshez.',
-    alt: 'A SkiGyimes hotel havas látványterve', next: 'room',
+    detail: 'Forgasd körbe a hotelt, majd válassz egy szobaablakot. A kamera az ablakon át vezet a bemutatószobába.',
+    alt: 'A SkiGyimes hotel fa lamellás homlokzata és alsó szárnya', next: 'room',
   },
   room: {
     title: 'A bemutatószoba', mapName: 'Bemutatószoba', icon: 'bed-double', file: 'room',
@@ -114,10 +114,10 @@ function selectMode(next) {
   }
 }
 
-function selectScene(id, focusTarget) {
+function selectScene(id, focusTarget, arrived = false) {
   if (!routes[mode].includes(id)) return;
   selected = id;
-  render();
+  render(arrived);
   if (focusTarget === 'stage') app.querySelector('.stage').focus({ preventScroll: true });
   if (focusTarget === 'list') {
     const item = app.querySelector(`.scene-choice[data-scene="${id}"]`);
@@ -133,7 +133,7 @@ function tool(action, label, glyph) {
   return `<button class="tool-button" type="button" data-action="${action}" title="${label}" aria-label="${label}">${icon(glyph)}</button>`;
 }
 
-function render() {
+function render(arrived = false) {
   const viewId = ++generation;
   cleanupView();
   const scene = scenes[selected];
@@ -153,7 +153,7 @@ function render() {
   app.innerHTML = `
     <div class="tour-shell">
       <div class="viewer">
-        <div class="stage ${immersive ? 'stage-immersive' : ''}" tabindex="0" role="region" aria-label="${scene.title}. ${hints}. A nyílgombokkal is irányítható.">
+        <div class="stage ${immersive ? 'stage-immersive' : ''} ${arrived ? 'stage-arrived' : ''}" tabindex="0" role="region" aria-label="${scene.title}. ${hints}. A nyílgombokkal is irányítható.">
           <div class="scene-surface">
             <div class="scene-plane">
               <img src="${media(scene.file)}" alt="${scene.alt}" draggable="false">
@@ -206,6 +206,24 @@ function render() {
   const stage = app.querySelector('.stage');
   const controls = mountPhoto(stage, scene);
   let liveView = controls;
+  let modelReady;
+  let entryFocus = 'stage';
+  let arrival;
+  let roomReady;
+  if (selected === 'exterior') {
+    const roomImage = new Image();
+    roomImage.alt = '';
+    roomImage.src = media(scenes.room.file);
+    arrival = document.createElement('div');
+    arrival.className = 'hotel-arrival';
+    arrival.setAttribute('aria-hidden', 'true');
+    arrival.append(roomImage);
+    stage.append(arrival);
+    roomReady = roomImage.decode().then(() => {
+      arrival.classList.add('hotel-arrival-ready');
+      return true;
+    }, () => false);
+  }
   cleanupView = () => {
     controls.destroy();
     if (liveView !== controls) liveView.destroy();
@@ -215,9 +233,20 @@ function render() {
     const load = selected === 'exterior'
       ? import('./hotel-view.js').then((module) => module.mountHotel)
       : import('./room-view.js').then((module) => module.mountRoom);
-    load.then((mount) => {
+    modelReady = load.then((mount) => {
       if (viewId !== generation) return;
-      const view = mount(layer, { onSelect: () => selectScene('room', 'stage') });
+      const view = mount(layer, {
+        onEnterProgress(progress) {
+          const blend = Math.max(0, Math.min(1, (progress - .55) / .45));
+          const easedBlend = blend * blend * (3 - 2 * blend);
+          arrival.style.setProperty('--arrival-opacity', String(easedBlend));
+          arrival.style.setProperty('--arrival-scale', String(scenes.room.zoom + .15 * (1 - easedBlend)));
+        },
+        async onSelect() {
+          const decoded = await roomReady;
+          if (viewId === generation) selectScene('room', entryFocus, decoded);
+        },
+      });
       if (view) {
         liveView = view;
         layer.classList.add('model-ready');
@@ -226,7 +255,35 @@ function render() {
   }
 
   app.querySelectorAll('[data-scene]').forEach((button) => {
-    button.addEventListener('click', () => selectScene(button.dataset.scene, button.classList.contains('scene-choice') ? 'list' : 'stage'));
+    const target = button.dataset.scene;
+    const focus = button.classList.contains('scene-choice') ? 'list' : 'stage';
+    if (target === 'room' && selected === 'exterior') {
+      let requested = false;
+      const requestEntry = async () => {
+        if (requested) return;
+        requested = true;
+        entryFocus = focus;
+        await modelReady;
+        if (viewId !== generation) return;
+        if (liveView.enter) liveView.enter();
+        else selectScene(target, focus);
+      };
+      let tap;
+      button.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'touch' && event.isPrimary) tap = event;
+      });
+      button.addEventListener('pointercancel', () => { tap = null; });
+      button.addEventListener('pointerup', (event) => {
+        if (tap?.pointerId === event.pointerId && Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) < 8) {
+          const hit = document.elementFromPoint(event.clientX, event.clientY);
+          if (button.contains(hit)) requestEntry();
+        }
+        tap = null;
+      });
+      button.addEventListener('click', requestEntry);
+      return;
+    }
+    button.addEventListener('click', () => selectScene(target, focus));
   });
   const commands = {
     left: () => liveView.rotate(-15), right: () => liveView.rotate(15),

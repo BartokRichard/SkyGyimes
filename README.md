@@ -16,7 +16,7 @@ A fejlesztői szerver a 3000-es porton indul. A gyártási build a `dist/` mapp�
 
 A gyártási build a GitHub Pages `/SkyGyimes/` útvonalát használja. A `main` ágra feltöltött módosításokból a `Publish website` GitHub Actions munkafolyamat automatikusan új verziót készít és telepít. A helyi fejlesztői szerver továbbra is a gyökérútvonalon érhető el.
 
-A hotelmodellt és a szobapanorámát a böngésző WebGL-lel jeleníti meg. WebGL nélkül a hotel egyszerűsített, forgatható nézetét és a szoba mozgatható széles képét lehet használni.
+A hotelmodellt és a szobapanorámát a böngésző WebGL-lel jeleníti meg. A kamera a kiválasztott ablakhoz siklik, majd feltárul a bemutatószoba. WebGL nélkül mozgatható képeken lehet megnézni a külsőt és a szobát. A böngésző csökkentett mozgás beállításával a belépés közvetlen.
 
 ## Képek és minták
 

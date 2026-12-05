@@ -99,6 +99,12 @@ h2 em { font-weight: 500; }
 .model-layer { pointer-events: none; }
 .model-layer.model-ready { pointer-events: auto; }
 .model-layer canvas { display: block; touch-action: none; }
+.hotel-arrival, .hotel-fallback { position: absolute; inset: 0; overflow: hidden; }
+.hotel-arrival { opacity: 0; pointer-events: none; z-index: 1; }
+.hotel-arrival-ready { opacity: var(--arrival-opacity, 0); }
+.hotel-arrival img, .hotel-fallback img { width: 100%; height: 100%; display: block; object-fit: cover; user-select: none; }
+.hotel-arrival img { transform: scale(var(--arrival-scale, 1.29)); }
+.hotel-fallback { touch-action: none; cursor: grab; }
 .hotspot { display: inline-flex; position: absolute; top: var(--pin-y); left: var(--pin-x); transform: translate(-18px, -50%); align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; pointer-events: auto; white-space: nowrap; color: #fff9ee; }
 .hotspot > span:first-child { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid #fff4d7; color: #30271b; background: #efd697; border-radius: 50%; box-shadow: 0 0 0 4px #3a342c49; }
 .hotspot svg { width: 15px; height: 15px; stroke-width: 2; }
@@ -123,6 +129,7 @@ h2 em { font-weight: 500; }
 .scene-description p { color: #e2dfd1; font-size: 12px; line-height: 1.45; margin: 0; }
 .scene-next { display: flex; justify-content: space-between; flex-shrink: 0; align-items: center; gap: 8px; padding: 9px 10px; min-height: 36px; border: 1px solid #dbc391b0; border-radius: 4px; color: #ffedc5; background: transparent; font-size: 11px; font-weight: 760; }
 .scene-next:hover { background: #4a4937; }
+.scene-next, .scene-choice { touch-action: manipulation; }
 .scene-next svg { width: 13px; height: 13px; }
 .scene-nav { min-width: 0; background: #303a31; padding: 16px 12px 14px; border-left: 1px solid #dad2b53c; }
 .scene-nav-title { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 0 3px 13px; }
@@ -198,6 +205,7 @@ h2 em { font-weight: 500; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; }
 }
 .scene-surface { animation: scene-in .22s ease-out both; }
+.stage-arrived .scene-surface { animation: none; }
 @keyframes scene-in {
   from { opacity: .58; }
   to { opacity: 1; }
