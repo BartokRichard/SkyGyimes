@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7f5ec">
+    <meta name="description" content="Járd be a SkiGyimes tetőteraszi medencéit, szaunáját és pihenőszobáját egy interaktív virtuális túrán.">
+    <link rel="icon" href="/mark.svg" type="image/svg+xml">
+    <link rel="preload" href="/media/terrace.webp" as="image">
+    <title>SkiGyimes | Wellness &amp; Hotel</title>
+  </head>
+  <body>
+    <a class="skip" href="#tura">Ugrás a virtuális túrára</a>
+    <header class="site-header" id="fent">
+      <div class="header-inner">
+        <a class="brand" href="#fent" aria-label="SkiGyimes – kezdőlap">
+          <img src="/mark.svg" width="46" height="40" alt="">
+          <span><strong>SKIGYIMES</strong><small>WELLNESS &amp; HOTEL</small></span>
+        </a>
+        <nav class="main-nav" aria-label="Fő navigáció">
+          <a href="#elmenyek">Élmények</a>
+          <a href="#tura" data-tour="wellness">Wellness</a>
+          <a href="#tura" data-tour="hotel">Hotel</a>
+        </nav>
+        <a class="button button-outline header-cta" href="#tura"><i data-lucide="compass"></i> Virtuális túra</a>
+      </div>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-image"></div>
+        <div class="hero-inner frame">
+          <div class="hero-content">
+            <p class="eyebrow hero-label"><span></span> GYIMESI-KÁRPÁTOK, ERDÉLY</p>
+            <h1 id="hero-title">Merülj el<br><em>a Gyimesekben.</em></h1>
+            <p class="hero-copy">Gőzölgő víz, havas hegyoldalak és alpesi nyugalom. Fedezd fel a SkiGyimes wellness és hotel világát.</p>
+            <a class="button button-gold" href="#tura" data-tour="wellness"><i data-lucide="compass"></i> Induljon a túra <i class="button-end" data-lucide="arrow-up-right"></i></a>
+          </div>
+          <div class="hero-bottom">
+            <a href="#elmenyek" class="hero-scroll"><i data-lucide="arrow-down"></i><span>FEDEZD FEL</span></a>
+            <div class="hero-location"><i data-lucide="map-pin"></i> Tetőterasz <span></span> Téli látványterv</div>
+          </div>
+        </div>
+      </section>
+      <section class="experiences frame" id="elmenyek" aria-labelledby="experience-title">
+        <p class="eyebrow section-label"><span></span> A SÍPÁLYÁN TÚL <span></span></p>
+        <h2 id="experience-title">Találd meg a <em>nyugalmad.</em></h2>
+        <p class="section-copy">A havas dombok látványától egy meleg szoba csendjéig. Válassz helyszínt, és nézz körül.</p>
+        <div class="experience-grid">
+          <a class="experience-card" href="#tura" data-tour="wellness">
+            <img src="/media/water.webp" width="1536" height="1024" loading="lazy" alt="">
+            <span class="card-shade"></span>
+            <span class="card-chip"><i data-lucide="waves"></i> WELLNESS</span>
+            <span class="card-content"><span><strong>Meleg víz, havas hegyek</strong><small>Tetőterasz, medencék és szauna</small></span><i data-lucide="arrow-up-right"></i></span>
+          </a>
+          <a class="experience-card hotel-card" href="#tura" data-tour="hotel">
+            <img src="/media/hotel.webp" width="1536" height="1024" loading="lazy" alt="">
+            <span class="card-shade"></span>
+            <span class="card-chip"><i data-lucide="bed-double"></i> HOTEL</span>
+            <span class="card-content"><span><strong>Egy szoba a hegyekben</strong><small>Forgatható épület és bemutatószoba</small></span><i data-lucide="arrow-up-right"></i></span>
+          </a>
+        </div>
+      </section>
+      <section class="tour-section" id="tura" aria-labelledby="tour-heading">
+        <div class="frame">
+          <div class="tour-header">
+            <div><p class="eyebrow section-label"><span></span> INTERAKTÍV BEJÁRÁS</p><h2 id="tour-heading">Nézz <em>körül.</em></h2></div>
+            <nav class="tour-switch" aria-label="Túra kiválasztása">
+              <button type="button" class="tour-mode" data-mode="wellness" aria-pressed="true"><i data-lucide="waves"></i> Wellness</button>
+              <button type="button" class="tour-mode" data-mode="hotel" aria-pressed="false"><i data-lucide="bed-double"></i> Hotel</button>
+            </nav>
+          </div>
+          <div id="tour-app"></div>
+          <p class="tour-disclosure"><i data-lucide="info"></i> A virtuális túra illusztratív látványterv. A terek és a tetőteraszi elrendezés eltérhetnek a valóságtól.</p>
+          <noscript>A túra használatához engedélyezd a JavaScriptet.</noscript>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <a class="brand" href="#fent" aria-label="SkiGyimes – vissza a tetejére">
+          <img src="/mark.svg" width="46" height="40" alt="">
+          <span><strong>SKIGYIMES</strong><small>WELLNESS &amp; HOTEL</small></span>
+        </a>
+        <span><i data-lucide="map-pin"></i> Gyimes, Erdély</span>
+        <a href="https://www.skigyimes.ro/" target="_blank" rel="noopener noreferrer">SkiGyimes hivatalos oldala <i data-lucide="arrow-up-right"></i></a>
+      </div>
+    </footer>
+    <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-title">
+      <div class="film-head"><h2 id="film-title">Tél a tetőteraszon</h2><button class="tool-button close-film" type="button" aria-label="Videó bezárása"><i data-lucide="x"></i></button></div>
+      <video controls playsinline preload="none" poster="/media/water.webp" src="/media/terrace-film.mp4" aria-label="Lassú kameramozgás a gőzölgő medence és a havas völgy felé"></video>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
