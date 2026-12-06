@@ -129,7 +129,7 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .24s ease, visibility .24s;
+  transition: opacity .24s ease;
 }
 .resort-opening.is-arrived .resort-opening__destinations { visibility: visible; opacity: 1; }
 
