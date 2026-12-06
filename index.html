@@ -3,78 +3,96 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f7f5ec">
+    <meta name="theme-color" content="#17291e">
     <meta name="description" content="Fedezd fel a SkiGyimes hotelét, tetőteraszi wellnessét, bobpályáját és sípályáját egy interaktív utazáson a Gyimesi-völgyben.">
     <link rel="icon" href="/mark.svg" type="image/svg+xml">
-    <link rel="preload" href="/media/resort-valley.webp" as="image">
     <title>SkiGyimes | Wellness &amp; Hotel</title>
   </head>
   <body>
-    <a class="skip" href="#elmenyek">Ugrás a bejárásra</a>
-    <header class="site-header" id="fent">
-      <div class="header-inner">
-        <a class="brand" href="#fent" aria-label="SkiGyimes – kezdőlap">
-          <img src="/mark.svg" width="46" height="40" alt="">
-          <span><strong>SKIGYIMES</strong><small>HOTEL &amp; RESORT</small></span>
-        </a>
-        <nav class="main-nav" aria-label="Fő navigáció">
-          <a href="#elmenyek">A helyszín</a>
-          <a href="#elmenyek" data-resort-jump="hotel">Hotel és wellness</a>
-          <a href="#elmenyek" data-resort-jump="bob">Bobpálya</a>
-          <a href="#elmenyek" data-resort-jump="ski">Sípálya</a>
-        </nav>
-        <a class="button button-outline header-cta" href="#elmenyek"><i data-lucide="compass"></i> Virtuális túra</a>
-      </div>
-    </header>
     <main>
-      <section class="hero resort-hero" aria-labelledby="hero-title">
-        <div class="hero-image"></div>
-        <div class="hero-inner frame">
-          <div class="hero-content">
-            <p class="eyebrow hero-label"><span></span> GYIMESFELSŐLOK, ERDÉLY</p>
-            <h1 id="hero-title">A Gyimesek<br><em>közelebb jönnek.</em></h1>
-            <p class="hero-copy">Siklás a hegyoldalban, meleg víz a tetőn és egy szoba a völgy fölött. Járd be a SkiGyimes teljes üdülőhelyét.</p>
-            <a class="button button-gold" href="#elmenyek" data-resort-jump="valley"><i data-lucide="compass"></i> Induljon a túra <i class="button-end" data-lucide="arrow-up-right"></i></a>
-          </div>
-          <div class="hero-bottom">
-            <a href="#elmenyek" class="hero-scroll"><i data-lucide="arrow-down"></i><span>BEJÁRÁS</span></a>
-            <a href="#elmenyek" class="hero-location" data-resort-jump="valley"><i data-lucide="map-pin"></i> A Gyimesi-völgy látképe</a>
-          </div>
+      <section class="resort-opening" id="fent" aria-labelledby="opening-heading">
+        <div class="resort-opening__stage">
+          <picture class="resort-opening__picture">
+            <source media="(max-aspect-ratio: 7/5)" srcset="/media/resort-intro-mobile.webp">
+            <img class="resort-opening__image" src="/media/resort-intro.webp" width="1672" height="941" alt="A gyimesi hegyoldal látképe a SkiGyimes hotellel, a tetőmedencével és a mellettük kanyargó bobpályával" fetchpriority="high">
+          </picture>
+          <div class="resort-opening__shade" aria-hidden="true"></div>
+          <header class="resort-opening__header">
+            <div class="resort-opening__identity">
+              <img src="/mark.svg" width="42" height="36" alt="">
+              <div><h1 id="opening-heading">SkiGyimes</h1><p>Gyimesfelsőlok, Erdély</p></div>
+            </div>
+            <a class="resort-opening__skip" href="#resort-destinations">Helyszínekhez <i data-lucide="arrow-up-right"></i></a>
+          </header>
+          <a class="resort-opening__cue" href="#resort-destinations">
+            <span>Görgess a közelítéshez</span><i data-lucide="arrow-down"></i>
+          </a>
+          <nav class="resort-opening__destinations" id="resort-destinations" aria-label="Helyszín kiválasztása" inert>
+            <p class="resort-opening__prompt">Válassz helyszínt</p>
+            <a class="resort-opening__destination" href="#hotel" data-opening-destination="hotel">
+              <span><i data-lucide="bed-double"></i> Hotel <i data-lucide="arrow-up-right"></i></span>
+            </a>
+            <a class="resort-opening__destination" href="#wellness" data-opening-destination="wellness">
+              <span><i data-lucide="waves"></i> Wellness <i data-lucide="arrow-up-right"></i></span>
+            </a>
+            <a class="resort-opening__destination" href="#bobpalya" data-opening-destination="bob">
+              <span><i data-lucide="route"></i> Bobpálya <i data-lucide="arrow-up-right"></i></span>
+            </a>
+          </nav>
+          <noscript><a class="resort-opening__no-script" href="https://www.skigyimes.ro/">SkiGyimes hivatalos oldala</a></noscript>
         </div>
       </section>
-      <section class="resort-section frame" id="elmenyek" aria-labelledby="resort-title">
-        <div class="resort-intro">
-          <div><p class="eyebrow section-label"><span></span> VIRTUÁLIS BEJÁRÁS</p><h2 id="resort-title">Fedezd fel <em>a völgyet.</em></h2></div>
-          <p>Görgess végig az útvonalon, vagy válassz egy helyszínt a panorámában.</p>
-        </div>
-        <div id="resort-app"></div>
-        <noscript>A bejárás használatához engedélyezd a JavaScriptet.</noscript>
-      </section>
-      <section class="tour-section" id="tura" aria-labelledby="tour-heading">
-        <div class="frame">
-          <div class="tour-header">
-            <div><p class="eyebrow section-label"><span></span> A HELYSZÍN KÖZELRŐL</p><h2 id="tour-heading">Hotel és <em>wellness.</em></h2></div>
-            <nav class="tour-switch" aria-label="Túra kiválasztása">
-              <button type="button" class="tour-mode" data-mode="wellness" aria-pressed="true"><i data-lucide="waves"></i> Wellness</button>
-              <button type="button" class="tour-mode" data-mode="hotel" aria-pressed="false"><i data-lucide="bed-double"></i> Hotel</button>
+      <div id="resort-details" hidden>
+        <header class="site-header">
+          <div class="header-inner">
+            <a class="brand" href="#fent" aria-label="SkiGyimes – vissza a panorámához">
+              <img src="/mark.svg" width="46" height="40" alt="">
+              <span><strong>SKIGYIMES</strong><small>HOTEL &amp; RESORT</small></span>
+            </a>
+            <nav class="main-nav" aria-label="Fő navigáció">
+              <a href="#fent">Panoráma</a>
+              <a href="#hotel">Hotel</a>
+              <a href="#wellness">Wellness</a>
+              <a href="#bobpalya">Bobpálya</a>
+              <a href="#elmenyek" data-resort-jump="ski">Sípálya</a>
             </nav>
+            <a class="button button-outline header-cta" href="#tura"><i data-lucide="compass"></i> Virtuális túra</a>
           </div>
-          <div id="tour-app"></div>
-          <p class="tour-disclosure"><i data-lucide="info"></i> A bejárás referenciafotók alapján készült látványterv. A helyszín és a pályák elrendezése eltérhet a valóságtól.</p>
-          <noscript>A túra használatához engedélyezd a JavaScriptet.</noscript>
+        </header>
+        <section class="resort-section frame" id="elmenyek" aria-labelledby="resort-title">
+          <div class="resort-intro">
+            <div><p class="eyebrow section-label"><span></span> VIRTUÁLIS BEJÁRÁS</p><h2 id="resort-title">Fedezd fel <em>a völgyet.</em></h2></div>
+            <p>Görgess végig az útvonalon, vagy válassz egy helyszínt a panorámában.</p>
+          </div>
+          <div id="resort-app"></div>
+          <noscript>A bejárás használatához engedélyezd a JavaScriptet.</noscript>
+        </section>
+        <section class="tour-section" id="tura" aria-labelledby="tour-heading">
+          <div class="frame">
+            <div class="tour-header">
+              <div><p class="eyebrow section-label"><span></span> A HELYSZÍN KÖZELRŐL</p><h2 id="tour-heading">Hotel és <em>wellness.</em></h2></div>
+              <nav class="tour-switch" aria-label="Túra kiválasztása">
+                <button type="button" class="tour-mode" data-mode="wellness" aria-pressed="true"><i data-lucide="waves"></i> Wellness</button>
+                <button type="button" class="tour-mode" data-mode="hotel" aria-pressed="false"><i data-lucide="bed-double"></i> Hotel</button>
+              </nav>
+            </div>
+            <div id="tour-app"></div>
+            <p class="tour-disclosure"><i data-lucide="info"></i> A bejárás referenciafotók alapján készült látványterv. A helyszín és a pályák elrendezése eltérhet a valóságtól.</p>
+            <noscript>A túra használatához engedélyezd a JavaScriptet.</noscript>
+          </div>
+        </section>
+      <footer class="site-footer">
+        <div class="frame footer-inner">
+          <a class="brand" href="#fent" aria-label="SkiGyimes – vissza a tetejére">
+            <img src="/mark.svg" width="46" height="40" alt="">
+            <span><strong>SKIGYIMES</strong><small>HOTEL &amp; RESORT</small></span>
+          </a>
+          <span><i data-lucide="map-pin"></i> Gyimes, Erdély</span>
+          <a href="https://www.skigyimes.ro/" target="_blank" rel="noopener noreferrer">SkiGyimes hivatalos oldala <i data-lucide="arrow-up-right"></i></a>
         </div>
-      </section>
-    </main>
-    <footer class="site-footer">
-      <div class="frame footer-inner">
-        <a class="brand" href="#fent" aria-label="SkiGyimes – vissza a tetejére">
-          <img src="/mark.svg" width="46" height="40" alt="">
-          <span><strong>SKIGYIMES</strong><small>HOTEL &amp; RESORT</small></span>
-        </a>
-        <span><i data-lucide="map-pin"></i> Gyimes, Erdély</span>
-        <a href="https://www.skigyimes.ro/" target="_blank" rel="noopener noreferrer">SkiGyimes hivatalos oldala <i data-lucide="arrow-up-right"></i></a>
+      </footer>
       </div>
-    </footer>
+    </main>
     <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-title">
       <div class="film-head"><h2 id="film-title">A tetőteraszi medence</h2><button class="tool-button close-film" type="button" aria-label="Videó bezárása"><i data-lucide="x"></i></button></div>
       <video controls playsinline preload="none" poster="/media/resort-pool.webp" src="/media/terrace-film.mp4" aria-label="Rövid kameranézet a tetőteraszi medencéről"></video>

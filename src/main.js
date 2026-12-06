@@ -8,6 +8,7 @@ import {
 } from 'lucide';
 import './style.css';
 import { mountResort } from './resort.js';
+import { mountOpening } from './resort-opening.js';
 import { mountResortEffects } from './resort-effects.js';
 
 const icons = {
@@ -449,13 +450,61 @@ document.querySelectorAll('[data-tour]').forEach((link) => {
 document.querySelectorAll('.tour-mode').forEach((button) => {
   button.addEventListener('click', () => selectMode(button.dataset.mode));
 });
-render();
-mountResort(document.querySelector('#resort-app'), {
-  drawIcons,
-  openTour(sceneId) {
-    mode = routes.hotel.includes(sceneId) ? 'hotel' : 'wellness';
-    selectScene(sceneId, 'stage');
-    history.replaceState(null, '', '#tura');
-    document.querySelector('#tura').scrollIntoView({ behavior: 'instant' });
-  },
+const details = document.querySelector('#resort-details');
+const tour = document.querySelector('#tura');
+let resortView;
+
+function openTour(sceneId, focus = false) {
+  mode = routes.hotel.includes(sceneId) ? 'hotel' : 'wellness';
+  selectScene(sceneId, focus ? 'stage' : undefined);
+  tour.scrollIntoView({ behavior: 'instant' });
+}
+
+function showDetails() {
+  details.hidden = false;
+  resortView ??= mountResort(document.querySelector('#resort-app'), {
+    drawIcons,
+    openTour(sceneId) {
+      history.replaceState(null, '', '#tura');
+      openTour(sceneId, true);
+    },
+  });
+}
+
+function openDestination(destination, focus = false) {
+  showDetails();
+  if (destination === 'bob') {
+    if (!app.firstElementChild) render();
+    resortView.goToChapter('bob', focus);
+  } else openTour(destination === 'hotel' ? 'exterior' : 'terrace', focus);
+}
+
+const opening = mountOpening(document.querySelector('#fent'), (destination, hash) => {
+  if (location.hash !== '#resort-destinations') history.replaceState(null, '', '#resort-destinations');
+  history.pushState(null, '', hash);
+  openDestination(destination, true);
 });
+
+function followHash() {
+  const hash = location.hash;
+  const destination = { '#hotel': 'hotel', '#wellness': 'wellness', '#bobpalya': 'bob' }[hash];
+  if (destination) {
+    openDestination(destination);
+  } else if (hash === '#tura') {
+    showDetails();
+    if (!app.firstElementChild) render();
+    tour.scrollIntoView({ behavior: 'instant' });
+  } else if (hash === '#elmenyek') {
+    showDetails();
+    if (!app.firstElementChild) render();
+    document.querySelector(hash).scrollIntoView({ behavior: 'instant' });
+  } else if (hash === '#resort-destinations' || hash === '#fent') {
+    details.hidden = true;
+    if (hash === '#fent') window.scrollTo({ top: 0, behavior: 'instant' });
+    else opening.finish(false);
+  }
+}
+
+drawIcons();
+window.addEventListener('hashchange', followHash);
+followHash();

@@ -326,14 +326,18 @@ export function mountResort(root, { drawIcons, openTour }) {
       show(current);
     }
   });
+  function goToChapter(chapter, focus = true) {
+    stopPlaying();
+    go(chapterStarts[chapter]);
+    if (focus) viewer.focus({ preventScroll: true });
+  }
+
   document.querySelectorAll('[data-resort-jump]').forEach(link => {
     link.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      stopPlaying();
       history.replaceState(null, '', '#elmenyek');
-      go(chapterStarts[link.dataset.resortJump]);
-      viewer.focus({ preventScroll: true });
+      goToChapter(link.dataset.resortJump);
     });
   });
   viewer.addEventListener('keydown', event => {
@@ -365,4 +369,5 @@ export function mountResort(root, { drawIcons, openTour }) {
   }).observe(viewer);
   setLength();
   show(0, false);
+  return { goToChapter };
 }
