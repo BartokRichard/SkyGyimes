@@ -4,14 +4,16 @@ import '@fontsource/cormorant-garamond/500-italic.css';
 import {
   createIcons, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, ChevronRight,
   CircleDot, Compass, Flame, Hand, Info, Layers, MapPin, Maximize, Minimize,
-  Minus, Play, Plus, RotateCcw, Waves, X,
+  Minus, Pause, Play, Plus, RotateCcw, Route, Snowflake, Sun, Waves, X,
 } from 'lucide';
 import './style.css';
+import { mountResort } from './resort.js';
+import { mountResortEffects } from './resort-effects.js';
 
 const icons = {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, ChevronRight, CircleDot,
   Compass, Flame, Hand, Info, Layers, MapPin, Maximize, Minimize, Minus, Play,
-  Plus, RotateCcw, Waves, X,
+  Pause, Plus, RotateCcw, Route, Snowflake, Sun, Waves, X,
 };
 const drawIcons = () => createIcons({ icons, attrs: { 'aria-hidden': 'true' } });
 const icon = (name) => `<i data-lucide="${name}"></i>`;
@@ -19,31 +21,35 @@ const media = (name) => `${import.meta.env.BASE_URL}media/${name}.webp`;
 
 const scenes = {
   terrace: {
-    title: 'Téli tetőterasz', mapName: 'Tetőterasz', icon: 'compass', file: 'terrace',
-    detail: 'Lépj ki a teraszra, majd válassz egy medencét vagy nézd meg a tető elrendezését felülről.',
-    alt: 'Fehér korlátos tetőterasz, gőzölgő körmedence és havas gyimesi dombok',
-    next: 'aerial', film: true, zoom: 1.06, x: .57, y: .57,
-    pins: [['water', 75, 74, 'Vízbe szállok'], ['aerial', 49, 37, 'Felülnézet']],
+    title: 'Wellness a hotel tetején', mapName: 'Tetőterasz', icon: 'compass', file: 'resort-rooftop',
+    detail: 'A legfelső szinten van a kültéri medence, a sekélyebb rész és a pezsgőmedence.',
+    alt: 'A SkiGyimes hotel tetőterasza nagy türkiz medencével és egy kisebb kerek pezsgőmedencével',
+    next: 'aerial', film: true, zoom: 1.03, x: .56, y: .55,
+    effect: 'water', water: { points: [[.15,.42],[.43,.39],[.76,.61],[.565,.81],[.35,.65]] },
+    pins: [['water', 48, 57, 'Vízbe szállok'], ['aerial', 53, 31, 'Felülnézet'], ['tub', 89, 49, 'Pezsgőmedence']],
   },
   aerial: {
-    title: 'A terasz felülről', mapName: 'Tetőterasz felülről', icon: 'layers', file: 'aerial',
-    detail: 'Válassz a körmedence, a kültéri dézsa és a panorámaszauna között.',
-    alt: 'A tetőterasz felülről, két kültéri medencével és egy faszaunával',
+    title: 'A terasz felülről', mapName: 'Tetőterasz felülről', icon: 'layers', file: 'resort-rooftop-aerial',
+    detail: 'Nézd meg a tető elrendezését, majd válassz a nagy medence és a pezsgőmedence között.',
+    alt: 'A wellness tetőterasza felülnézetből, a nagy kültéri és a kerek pezsgőmedencével',
     next: 'water', zoom: 1, x: .5, y: .61,
-    pins: [['water', 38, 70, 'Körmedence'], ['tub', 61, 43, 'Forró dézsa'], ['sauna', 83, 34, 'Szauna']],
+    effect: 'water', water: { points: [[.134,.279],[.322,.217],[.71,.669],[.465,.938]] },
+    pins: [['water', 42, 64, 'Nagy medence'], ['tub', 80, 57, 'Pezsgőmedence']],
   },
   water: {
-    title: 'A körmedence vízszintből', mapName: 'Kültéri körmedence', icon: 'waves', file: 'water',
-    detail: 'A meleg víz szintjéről nézheted a havas völgyet. Húzd a képet a kilátáshoz.',
-    alt: 'Kilátás a téli Gyimesekre a tetőteraszi medence vízszintjéből',
-    next: 'tub', film: true, zoom: 1.14, x: .49, y: .56,
-    pins: [['tub', 74, 47, 'Következő medence']],
+    title: 'A kültéri medence vízszintből', mapName: 'Nagy kültéri medence', icon: 'waves', file: 'resort-pool',
+    detail: 'A víz szintjéről látszik, hogyan nyílik a tetőterasz a völgy felé.',
+    alt: 'Napsütötte víztükör a hotel tetőteraszi medencéjéből, hegyekkel és üvegfallal',
+    next: 'tub', film: true, zoom: 1.10, x: .51, y: .64,
+    effect: 'water', water: { points: [[.26,.49],[1,.49],[1,1],[0,1],[0,.79]] },
+    pins: [['tub', 79, 45, 'Pezsgőmedence']],
   },
   tub: {
-    title: 'Kültéri forró dézsa', mapName: 'Forró dézsa', icon: 'waves', file: 'tub',
-    detail: 'Ülj be a kisebb kültéri dézsába, és nézz ki a gőz fölött a havas hegyoldalra.',
-    alt: 'Kilátás a gőzölgő forró fadézsából a havas gyimesi völgyre',
-    next: 'sauna', zoom: 1.13, x: .5, y: .55,
+    title: 'A kültéri pezsgőmedence', mapName: 'Pezsgőmedence', icon: 'waves', file: 'resort-whirlpool',
+    detail: 'A pezsgőmedencében ülve a terasz és mögötte a gyimesi hegyoldal látszik.',
+    alt: 'A tetőterasz világos kőperemű pezsgőmedencéje, a völgy felé nyíló kilátással',
+    next: 'sauna', zoom: 1.11, x: .5, y: .6,
+    effect: 'water', water: { x: .08, y: .60, width: .84, height: .39 },
     pins: [['sauna', 72, 46, 'Beülök a szaunába']],
   },
   sauna: {
@@ -142,7 +148,7 @@ function render(arrived = false) {
   const immersive = selected === 'exterior' || selected === 'panorama';
   const hints = selected === 'exterior' ? 'Húzd a forgatáshoz · Kattints egy ablakra' : 'Húzd a nézelődéshez';
   const cta = {
-    terrace: 'Medencék felülről', aerial: 'Vízbe szállok', water: 'Átülök a dézsába', tub: 'Beülök a szaunába',
+    terrace: 'Medencék felülről', aerial: 'Vízbe szállok', water: 'A pezsgőmedencéhez', tub: 'Beülök a szaunába',
     sauna: 'Megnézem a beltéri medencét', indoor: 'Beszállok a medencébe', 'indoor-water': 'A finn szaunához', 'indoor-sauna': 'Vissza a tetőteraszra',
     exterior: 'Belépek a szobába', room: 'Szétnézek', panorama: 'Vissza a hotel elé',
   }[selected];
@@ -260,7 +266,7 @@ function render(arrived = false) {
     if (target === 'room' && selected === 'exterior') {
       let requested = false;
       const requestEntry = async () => {
-        if (requested) return;
+        if (requested || viewId !== generation) return;
         requested = true;
         entryFocus = focus;
         await modelReady;
@@ -276,7 +282,8 @@ function render(arrived = false) {
       button.addEventListener('pointerup', (event) => {
         if (tap?.pointerId === event.pointerId && Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) < 8) {
           const hit = document.elementFromPoint(event.clientX, event.clientY);
-          if (button.contains(hit)) requestEntry();
+          // Give the native click time to target this button before replacing the scene.
+          if (button.contains(hit)) window.setTimeout(requestEntry, 90);
         }
         tap = null;
       });
@@ -306,6 +313,14 @@ function mountPhoto(stage, scene) {
   const surface = stage.querySelector('.scene-surface');
   const plane = surface.querySelector('.scene-plane');
   const pic = plane.querySelector('img');
+  let photoEffects;
+  if (scene.effect) {
+    const layer = document.createElement('div');
+    layer.className = 'photo-atmosphere';
+    pic.after(layer);
+    photoEffects = mountResortEffects(layer);
+    photoEffects.setScene({ effect: scene.effect, image: pic, water: scene.water });
+  }
   const initial = { x: scene.x ?? .5, y: scene.y ?? .5, zoom: scene.zoom ?? 1.12 };
   let { x, y, zoom } = initial;
   let drag = null;
@@ -377,6 +392,7 @@ function mountPhoto(stage, scene) {
     },
     destroy() {
       size.disconnect();
+      photoEffects?.destroy();
       pic.removeEventListener('load', paint);
     },
   };
@@ -434,3 +450,12 @@ document.querySelectorAll('.tour-mode').forEach((button) => {
   button.addEventListener('click', () => selectMode(button.dataset.mode));
 });
 render();
+mountResort(document.querySelector('#resort-app'), {
+  drawIcons,
+  openTour(sceneId) {
+    mode = routes.hotel.includes(sceneId) ? 'hotel' : 'wellness';
+    selectScene(sceneId, 'stage');
+    history.replaceState(null, '', '#tura');
+    document.querySelector('#tura').scrollIntoView({ behavior: 'instant' });
+  },
+});

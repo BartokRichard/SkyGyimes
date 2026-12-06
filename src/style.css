@@ -35,7 +35,7 @@ svg { flex-shrink: 0; }
 .button-outline:hover { background: #e9e1d0; }
 .header-cta { justify-self: end; }
 .hero { position: relative; color: #fffaf0; overflow: hidden; background: #34372d; }
-.hero-image { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,25,24,.82), rgba(24,28,25,.48) 39%, rgba(17,21,21,.03) 79%), linear-gradient(0deg, #1a211ccd, transparent 33%), url('/media/terrace.webp') center 53% / cover; }
+.hero-image { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
 .hero-inner { position: relative; min-height: clamp(570px, 46vw, 735px); display: flex; flex-direction: column; justify-content: center; padding-block: 34px 92px; }
 .hero-content { width: min(100%, 700px); }
 .eyebrow { display: flex; gap: 11px; align-items: center; font-size: 10px; font-weight: 850; letter-spacing: .2em; line-height: 1.5; margin: 0; }
@@ -56,23 +56,7 @@ h2 em { font-weight: 500; }
 .hero-scroll svg { width: 34px; height: 34px; padding: 8px; border: 1px solid #ffffff53; border-radius: 50%; }
 .hero-location svg { width: 15px; height: 15px; color: #f4d18d; }
 .hero-location span { height: 3px; width: 3px; border-radius: 100%; background: #f4d18d; }
-.experiences { padding-block: 74px 87px; text-align: center; }
 .section-label { color: #7c6030; }
-.experiences .section-label { justify-content: center; margin-bottom: 15px; }
-.section-copy { margin: 16px auto 28px; color: var(--muted); font-size: 14px; line-height: 1.7; }
-.experience-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; text-align: left; }
-.experience-card { display: block; position: relative; aspect-ratio: 1.71; min-height: 240px; border-radius: 9px; isolation: isolate; overflow: hidden; color: #fffaf1; background: #353c34; }
-.experience-card img, .card-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
-.experience-card img { transition: transform .45s; object-position: center 57%; }
-.hotel-card img { object-position: center; }
-.experience-card:hover img, .experience-card:focus-visible img { transform: scale(1.05); }
-.card-shade { background: linear-gradient(0deg, #141b17e8, #151b1830 57%, transparent 76%); }
-.card-chip { position: absolute; top: 17px; left: 17px; background: #202820d9; padding: 7px 10px; font-size: 9px; font-weight: 830; letter-spacing: .13em; border: 1px solid #fffaef38; border-radius: 3px; display: inline-flex; align-items: center; gap: 7px; }
-.card-chip svg { width: 13px; height: 13px; color: #e6ca8c; stroke-width: 1.65; }
-.card-content { position: absolute; left: 19px; right: 19px; bottom: 19px; display: flex; justify-content: space-between; align-items: end; gap: 9px; }
-.card-content strong { display: block; font: 600 clamp(28px, 3vw, 45px)/.95 var(--serif); letter-spacing: -.025em; }
-.card-content small { display: block; margin-top: 6px; font-size: 12px; color: #f1e8d9; }
-.card-content > svg { border: 1px solid #fffaf18a; border-radius: 50%; width: 37px; height: 37px; padding: 9px; background: #1b221c56; }
 .tour-section { padding: 70px 0 64px; background: #eeece1; }
 .tour-header { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 23px; }
 .tour-header h2 { margin-top: 10px; }
@@ -96,6 +80,7 @@ h2 em { font-weight: 500; }
 .scene-surface.dragging { cursor: grabbing; }
 .scene-plane { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .scene-plane img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-atmosphere { position: absolute; inset: 0; pointer-events: none; }
 .model-layer { pointer-events: none; }
 .model-layer.model-ready { pointer-events: auto; }
 .model-layer canvas { display: block; touch-action: none; }
@@ -171,15 +156,11 @@ h2 em { font-weight: 500; }
   .main-nav { display: none; }
   .header-cta { min-height: 40px; padding-inline: 10px; }
   .hero-inner { min-height: 550px; padding-bottom: 90px; }
-  .hero-image { background-position: center, center, 59% center; background-image: linear-gradient(90deg, #1d211bbd, #1d211b69 57%, #20272005), linear-gradient(0deg, #1a211cba, transparent 34%), url('/media/terrace.webp'); }
   h1 { font-size: clamp(57px, 12.9vw, 91px); }
   .hero-copy { margin-block: 22px 18px; max-width: 318px; font-size: 13px; }
   .hero-bottom { bottom: 18px; }
   .hero-location, .hero-scroll { font-size: 9px; }
   .eyebrow { font-size: 9px; }
-  .experiences { padding-block: 50px 52px; }
-  .experience-grid { grid-template-columns: 1fr; gap: 12px; }
-  .experience-card { min-height: 198px; }
   .tour-section { padding-block: 45px 47px; }
   .tour-header { align-items: start; flex-direction: column; margin-bottom: 16px; }
   .tour-shell { grid-template-columns: minmax(0, 1fr); }

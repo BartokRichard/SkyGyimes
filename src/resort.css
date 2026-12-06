@@ -1,0 +1,124 @@
+.resort-hero .hero-image {
+  background-image:
+    linear-gradient(90deg, #102018ee 0%, #14251bcc 24%, #17271b68 49%, #29342409 80%),
+    linear-gradient(0deg, #101f17da, transparent 31%),
+    url('/media/resort-valley.webp');
+  background-position: center, center, center 58%;
+}
+.resort-hero .hero-inner { min-height: clamp(590px, 49.5vw, 790px); }
+.resort-hero h1 { font-size: clamp(72px, 8.6vw, 132px); }
+.resort-hero h1 em { white-space: nowrap; }
+.resort-hero .hero-copy { max-width: 415px; }
+.resort-hero .hero-location { padding: 8px 11px; border: 1px solid #fcf4dd55; border-radius: 3px; background: #15241b76; }
+.resort-section { padding-top: 77px; padding-bottom: 27px; }
+.resort-intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding-bottom: 28px; }
+.resort-intro h2 { margin-top: 10px; }
+.resort-intro > p { max-width: 300px; margin: 0 0 2px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+#resort-app { min-height: var(--tour-length, 640px); }
+.resort-dock { position: sticky; top: 16px; border-radius: 10px; overflow: hidden; background: #1d2720; color: #fff7e6; box-shadow: 0 13px 36px #15211a24; }
+.resort-window { height: min(81svh, 820px); min-height: 410px; position: relative; overflow: hidden; isolation: isolate; background: #27382b; }
+.resort-window:focus-visible { outline-offset: -3px; }
+.resort-camera, .resort-shade, .resort-shot, .resort-atmosphere, .resort-pins { position: absolute; inset: 0; }
+.resort-camera { transform: translate3d(var(--camera-x, 0), var(--camera-y, 0), 0) scale(var(--camera-zoom, 1)); transition: transform 110ms linear; will-change: transform; }
+.resort-shot { width: 100%; height: 100%; display: block; opacity: 0; object-fit: cover; object-position: 61% 52%; pointer-events: none; user-select: none; }
+.resort-shot.is-active { z-index: 1; opacity: 1; }
+.resort-atmosphere { z-index: 2; pointer-events: none; }
+.resort-shade { z-index: 2; pointer-events: none; background: linear-gradient(0deg, #111b15ed, #111b1580 24%, transparent 64%), linear-gradient(180deg, #1021187d, transparent 23%); }
+.resort-pins { z-index: 3; pointer-events: none; }
+.resort-pin { display: flex; align-items: center; gap: 6px; position: absolute; transform: translate(-15px, -50%); padding: 0; pointer-events: auto; border: 0; background: transparent; color: #fff8e9; white-space: nowrap; }
+.resort-pin[hidden] { display: none; }
+.resort-pin > span { display: grid; place-items: center; width: 33px; height: 33px; color: #293025; background: #eed394; border-radius: 50%; border: 1px solid #fff4d5ba; box-shadow: 0 0 0 5px #fff3d330, 0 3px 14px #161f19b8; }
+.resort-pin svg { width: 15px; height: 15px; stroke-width: 1.8; }
+.resort-pin strong { padding: 6px 8px; border: 1px solid #fff5d232; border-radius: 3px; background: #17241de8; font-size: 10px; }
+.resort-pin:hover > span, .resort-pin:focus-visible > span { background: #fff1bd; transform: scale(1.09); }
+.resort-window-top, .resort-window-bottom { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; gap: 12px; z-index: 3; pointer-events: none; }
+.resort-window-top { top: 0; align-items: center; padding: 17px 19px; }
+.resort-window-bottom { bottom: 0; align-items: end; padding: 25px 27px; }
+.resort-location { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; color: #fffaed; font-size: 10px; font-weight: 850; background: #17241de5; border: 1px solid #fff5d24d; border-radius: 4px; white-space: nowrap; }
+.resort-location svg { width: 15px; height: 15px; color: #ead094; stroke-width: 1.7; }
+.resort-season { display: flex; align-items: center; padding: 3px; gap: 3px; background: #15231dd9; border: 1px solid #fff5d23d; border-radius: 5px; pointer-events: auto; }
+.resort-season[hidden] { display: none; }
+.resort-season button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 8px; min-height: 33px; color: #fff2dd; border: 0; border-radius: 3px; background: transparent; font-size: 10px; font-weight: 800; }
+.resort-season button[aria-pressed=true] { background: #ead094; color: #273022; }
+.resort-season button svg { width: 14px; height: 14px; stroke-width: 1.8; }
+.resort-caption { width: min(570px, 100%); }
+.resort-caption h3 { margin: 0; font: 600 clamp(35px, 5.2vw, 68px)/.93 var(--serif); letter-spacing: -.025em; text-shadow: 0 2px 17px #09110c72; }
+.resort-caption p { max-width: 390px; margin: 10px 0 13px; font-size: 12px; line-height: 1.6; color: #fff6e3; text-shadow: 0 1px 5px #0f1b11; }
+.resort-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 9px; }
+.resort-actions button { min-height: 39px; display: inline-flex; align-items: center; gap: 7px; border-radius: 4px; padding: 7px 11px; font-size: 11px; font-weight: 850; pointer-events: auto; text-align: left; }
+.resort-actions button svg { width: 15px; height: 15px; stroke-width: 1.7; }
+.resort-primary { background: #e8ce91; border: 1px solid #e8ce91; color: #253021; }
+.resort-primary:hover { background: #fae7ad; }
+.resort-secondary { border: 1px solid #fff2cd8a; background: #17241d8c; color: #fff8e5; }
+.resort-secondary:hover { background: #27372a; }
+.resort-navigation { display: flex; align-items: end; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.resort-progress { display: flex; align-items: baseline; gap: 4px; color: #fff9e6; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
+.resort-step { color: #f8d994; font-weight: 850; }
+.resort-travel { display: flex; gap: 5px; pointer-events: auto; }
+.resort-travel button { display: grid; place-items: center; width: 37px; height: 37px; padding: 0; color: #f8ead2; background: #17251de3; border: 1px solid #fef1d071; border-radius: 5px; }
+.resort-travel button:disabled { opacity: .43; cursor: default; }
+.resort-travel button:not(:disabled):hover { background: #3e4e36; color: #fff; }
+.resort-travel button[aria-pressed=true] { background: #e8ce91; color: #253021; }
+.resort-travel svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.resort-chapters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; padding-top: 2px; background: #52614c; }
+.resort-chapters::before { content: ''; position: absolute; top: 0; left: 0; height: 2px; width: calc(100% * var(--route-progress, .125)); background: #ecca81; transition: width .27s; }
+.resort-chapters button { min-width: 0; min-height: 75px; display: flex; align-items: center; gap: 10px; padding: 11px 13px; text-align: left; background: #232f27; color: #fff7df; border: 0; border-right: 1px solid #f1e2b924; }
+.resort-chapters button:last-child { border-right: 0; }
+.resort-chapters button:hover { background: #344135; }
+.resort-chapters button[aria-current=step] { background: #404b33; color: #ffe6aa; }
+.resort-chapters button:focus-visible { outline-offset: -4px; }
+.resort-chapter-icon { display: grid; place-items: center; width: 33px; height: 33px; border: 1px solid #f9daa95c; border-radius: 50%; flex-shrink: 0; }
+.resort-chapter-icon svg { width: 16px; height: 16px; color: #efcf89; stroke-width: 1.55; }
+.resort-chapters button strong { display: block; font-size: 12px; font-weight: 850; }
+.resort-chapters button small { display: block; margin-top: 3px; color: #eee3c5; font-size: 9px; line-height: 1.35; }
+.resort-chapters button > svg { width: 12px; height: 12px; margin-left: auto; color: #e4c47f; }
+
+@media (max-height: 650px) and (min-width: 671px) {
+  .resort-window { min-height: 330px; }
+}
+@media (max-width: 850px) {
+  .resort-chapters button { gap: 8px; padding-inline: 8px; }
+  .resort-chapters button > svg { display: none; }
+  .resort-pin strong { display: none; }
+  .resort-pin { transform: translate(-50%, -50%); }
+}
+@media (max-width: 670px) {
+  .resort-hero .hero-inner { min-height: 560px; }
+  .resort-hero .hero-image {
+    background-image:
+      linear-gradient(90deg, #102017c7, #14251b87 60%, #29342419),
+      linear-gradient(0deg, #101f17c2, transparent 37%),
+      url('/media/resort-valley.webp');
+    background-position: center, center, 59% 54%;
+  }
+  .resort-hero h1 { font-size: clamp(49px, 11vw, 76px); }
+  .resort-hero .hero-copy { max-width: 328px; }
+  .resort-section { padding-top: 50px; padding-bottom: 18px; }
+  .resort-intro { flex-direction: column; align-items: start; gap: 8px; padding-bottom: 17px; }
+  .resort-intro > p { max-width: none; margin-bottom: 0; font-size: 12px; }
+  .resort-dock { top: 8px; }
+  .resort-window { height: 79svh; min-height: 345px; max-height: 700px; }
+  .resort-window-top { padding: 9px 10px; }
+  .resort-window-bottom { flex-wrap: wrap; gap: 9px; padding: 12px 10px; align-items: end; }
+  .resort-caption h3 { font-size: clamp(32px, 8vw, 43px); }
+  .resort-caption p { font-size: 11px; margin: 7px 0 8px; line-height: 1.45; }
+  .resort-actions button { min-height: 34px; padding: 6px 7px; font-size: 10px; }
+  .resort-actions button svg { width: 12px; height: 12px; }
+  .resort-navigation { margin-left: auto; align-items: center; flex-direction: row; }
+  .resort-travel button { width: 32px; height: 31px; }
+  .resort-chapters button { flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 62px; gap: 4px; padding: 5px 2px; }
+  .resort-chapters button strong { font-size: 9px; line-height: 1.1; }
+  .resort-chapters button small { display: none; }
+  .resort-chapter-icon { width: 26px; height: 26px; }
+  .resort-chapter-icon svg { width: 14px; height: 14px; }
+}
+@media (max-height: 590px) {
+  .resort-window { min-height: 300px; }
+  .resort-caption p { max-width: 320px; }
+}
+@media (max-width: 370px) {
+  .resort-hero h1 { font-size: clamp(38px, 12vw, 46px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resort-camera, .resort-chapters::before { transition: none; }
+}
