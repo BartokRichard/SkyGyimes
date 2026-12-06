@@ -199,7 +199,7 @@
   .resort-opening__destinations {
     inset: auto var(--opening-inset) max(20px, env(safe-area-inset-bottom)) var(--opening-inset);
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .resort-opening__prompt {
@@ -225,3 +225,9 @@
   .resort-opening { height: 100dvh; }
   .resort-opening__cue, .resort-opening__destinations { transition: none; }
 }
+
+.resort-opening__destination[data-opening-destination="ski"] { --pin-x: 28%; --pin-y: 23%; }
+.resort-opening.is-entering .resort-opening__destinations, .resort-opening.is-entering .resort-opening__header { opacity: 0; pointer-events: none; }
+
+.resort-arrival-snapshot { position: fixed; inset: 0; z-index: 80; overflow: hidden; pointer-events: none; background: #19291b; }
+.resort-arrival-snapshot .resort-opening__header, .resort-arrival-snapshot .resort-opening__cue, .resort-arrival-snapshot .resort-opening__destinations { display: none; }

@@ -17,9 +17,9 @@ const locations = [
     alt: 'A SkiGyimes hotel, a wellness és a hegyoldal összképe a gyimesi völgyben',
     crop: { x: .61, y: .52 }, primary: ['Közelebb a hotelhez', 'hotel'],
     pins: [
-      ['hotel', .628, .57, 'Hotel és wellness', 'waves'],
-      ['bob', .845, .427, 'Bobpálya', 'route'],
-      ['ski', .80, .24, 'Sípálya', 'snowflake'],
+      ['hotel', .425, .68, 'Hotel és wellness', 'waves'],
+      ['bob', .35, .29, 'Bobpálya', 'route'],
+      ['ski', .22, .30, 'Sípálya', 'snowflake'],
     ],
   },
   {
@@ -32,7 +32,7 @@ const locations = [
   },
   {
     id: 'rooftop', chapter: 'hotel', image: 'resort-rooftop', effect: 'water',
-    water: { points: [[.15,.42],[.43,.39],[.76,.61],[.565,.81],[.35,.65]] },
+    water: { points: [[.12,.575],[.46,.425],[.74,.51],[.56,.84]] },
     tag: 'Wellness · legfelső szint', title: 'A terasz a völgy fölött.',
     text: 'A nagy kültéri medence mellett sekélyebb víz és külön pezsgőmedence kapott helyet.',
     alt: 'Turkiz tetőteraszi medence, sekélyebb rész és kerek pezsgőmedence a SkiGyimesben',

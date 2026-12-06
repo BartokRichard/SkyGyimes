@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const START_DEGREES = -51;
-const START_POLAR_ANGLE = Math.PI / 2 + .085;
+const START_DEGREES = 24;
+const START_POLAR_ANGLE = 1.16;
 const ENTRY_DURATION = 1650;
 const START_ANGLE = THREE.MathUtils.degToRad(START_DEGREES);
 const MIN_ZOOM = 0.72;
@@ -240,15 +240,13 @@ const ATLAS_WIDTH = 2048;
 const ATLAS_HEIGHT = 1704;
 // Rectified facade and surface photographs, all packed into one texture.
 const regions = {
+  terrace: [0, 846, 714, 422],
   longWood: [0, 0, 1424, 344],
   endWood: [1432, 0, 608, 344],
   longFins: [0, 352, 1424, 282],
   endFins: [1432, 352, 608, 282],
   longLobby: [0, 642, 1424, 196],
   endLobby: [1432, 642, 608, 196],
-  annexWood: [0, 846, 714, 224],
-  annexLobby: [0, 1078, 714, 190],
-  tower: [722, 846, 432, 422],
   paving: [1162, 846, 428, 422],
   road: [1598, 846, 442, 422],
   lawn: [0, 1276, 714, 424],
@@ -407,24 +405,20 @@ function makeHotel(scene, atlas) {
     }
   }
 
-  function openings(bays, rows, depth) {
-    return rows.flatMap(([top, base]) => bays.map(([left, right, balcony]) => ({
-      left, right, top, base, depth: balcony ? .55 : depth, balcony,
-    })));
-  }
-
   const width = 21.2;
   const depth = 9.2;
   const groundHeight = 2.45;
   const upperFloor = 7.23;
   const roofNear = 10.79;
   const roofFar = 10.15;
-  box(building, width - 1.21, roofFar - .15, depth - 1.21, 0, (roofFar - .15) / 2, 0, recess, { block: true });
-  roof(building, width + 1.7, depth + 1.54, (roofNear + roofFar) / 2 + .17, roofNear - roofFar + .04);
+  box(building, width - 1.21, upperFloor - .15, depth - 1.21, 0, (upperFloor - .15) / 2, 0, recess, { block: true });
+  const pavilion = new THREE.Group();
+  pavilion.position.x = -3.7;
+  building.add(pavilion);
+  roof(pavilion, 14.8, depth + .7, (roofNear + roofFar) / 2 + .17, .18);
 
   const longBays = [
-    [.033, .144], [.211, .257], [.324, .372], [.438, .486],
-    [.553, .603], [.665, .713], [.777, .827], [.892, .938],
+    [.05, .16], [.23, .29], [.38, .46], [.56, .63], [.72, .77], [.86, .93],
   ];
   const endBays = [[.053, .455, true], [.666, .918]];
   const guestRows = [[.105, .418], [.55, .879]];
@@ -437,81 +431,93 @@ function makeHotel(scene, atlas) {
     const rightEdge = long ? (mirrored ? roofNear : roofFar) : near ? roofNear : roofFar;
     const leftEdge = long ? (mirrored ? roofFar : roofNear) : rightEdge;
     const prefix = long ? 'long' : 'end';
-    band(face, prefix + 'Wood', span, upperFloor, upperFloor, groundHeight, openings(long ? longBays : endBays, guestRows, .19));
-    band(face, prefix + 'Fins', span, leftEdge, rightEdge, upperFloor);
+    band(face, prefix + 'Wood', span, upperFloor, upperFloor, groundHeight);
+    glazedPanes(face, span, upperFloor, upperFloor, groundHeight,
+      guestRows.flatMap(([top, base]) => (long ? longBays : endBays).map(([left, right]) => [left, top, right, base])));
+    if (long) {
+      const upperFace = facade(face, mirrored ? 3.7 : -3.7, 0, 0);
+      band(upperFace, 'longFins', 13.8, roofNear, roofFar, upperFloor);
+    } else if (near) {
+      band(face, 'endFins', span, leftEdge, rightEdge, upperFloor);
+    }
     const lobby = facade(face, 0, -.01, 0);
     band(lobby, prefix + 'Lobby', span, groundHeight, groundHeight, 0);
     const lobbyBays = long
       ? [[.042, .13], [.221, .274], [.328, .389], [.448, .494], [.547, .610], [.66, .712], [.949, .995]]
       : [[.22, .48], [.71, .92]];
     glazedPanes(lobby, span, groundHeight, groundHeight, 0, lobbyBays.map(([left, right]) => [left, .21, right, .93]));
-    if (!long) {
+    if (!long && near) {
       glazedPanes(face, span, leftEdge, rightEdge, upperFloor, [[.30, .52, .51, .84], [.79, .29, .878, .82]]);
     }
-    const slats = long ? 57 : 21;
+    const slats = long ? 38 : near ? 21 : 0;
     for (let i = 0; i < slats; i++) {
       const u = (i + .5) / slats;
       const top = THREE.MathUtils.lerp(leftEdge, rightEdge, u);
-      box(face, .031, top - upperFloor, .105, (u - .5) * span, (top + upperFloor) / 2, -.013, finSide, { cast: true });
+      box(face, .031, top - upperFloor, .105, (u - .5) * (long ? 13.8 : span) + (long ? (mirrored ? 3.7 : -3.7) : 0), (top + upperFloor) / 2, -.013, finSide, { cast: true });
     }
   }
 
-  // The wing runs across the courtyard, perpendicular to the main guest block.
-  const annex = new THREE.Group();
-  annex.position.set(13.18, 0, 4.65);
-  annex.rotation.y = -Math.PI / 2;
-  building.add(annex);
-  const annexWidth = 11.2;
-  const annexDepth = 5.2;
-  const annexHigh = 4.81;
-  box(annex, annexWidth - .57, annexHigh - .2, annexDepth - .61, 0, (annexHigh - .2) / 2, 0, recess, { block: true });
-  roof(annex, annexWidth + .64, annexDepth + .72, annexHigh + .10, -.21);
-  for (const [face, span] of [
-    [facade(annex, 0, annexDepth / 2, 0), annexWidth],
-    [facade(annex, 0, -annexDepth / 2, Math.PI), annexWidth],
-    [facade(annex, annexWidth / 2, 0, Math.PI / 2), annexDepth],
-    [facade(annex, -annexWidth / 2, 0, -Math.PI / 2), annexDepth],
-  ]) {
-    band(face, 'annexWood', span, annexHigh, annexHigh, 2.16);
-    band(face, 'annexLobby', span, 2.16, 2.16, 0);
-    glazedPanes(face, span, annexHigh, annexHigh, 2.16, [
-      [.37, .13, .43, .60], [.48, .13, .54, .60], [.59, .13, .65, .60], [.735, .14, .94, .8],
-    ]);
-    glazedPanes(face, span, 2.16, 2.16, 0, [
-      [.04, .18, .18, .93], [.33, .18, .52, .93], [.634, .18, .824, .93], [.915, .18, .99, .93],
-    ]);
+  const concrete = material(0xd7ccba);
+  const deck = material(0xc5b49b);
+  const rippleCanvas = document.createElement('canvas');
+  rippleCanvas.width = rippleCanvas.height = 256;
+  const rippleContext = rippleCanvas.getContext('2d');
+  const ripples = rippleContext.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const i = (y * 256 + x) * 4;
+      ripples.data[i] = 128 + 40 * Math.sin(x * .18 + Math.sin(y * .11) * 2);
+      ripples.data[i + 1] = 128 + 40 * Math.cos(y * .21 + Math.cos(x * .13) * 2);
+      ripples.data[i + 2] = 242;
+      ripples.data[i + 3] = 255;
+    }
   }
-
-  const tower = new THREE.Group();
-  tower.position.set(-9.6, 0, -5.15);
-  building.add(tower);
-  const towerWidth = 3.9;
-  const towerDepth = 5.8;
-  const towerHeight = 8.86;
-  box(tower, towerWidth - .3, towerHeight - .12, towerDepth - .34, 0, (towerHeight - .12) / 2, 0, recess, { block: true });
-  roof(tower, towerWidth + .56, towerDepth + .75, towerHeight + .12);
-  for (const [face, span] of [
-    [facade(tower, 0, towerDepth / 2, 0), towerWidth],
-    [facade(tower, -towerWidth / 2, 0, -Math.PI / 2), towerDepth],
-    [facade(tower, 0, -towerDepth / 2, Math.PI), towerWidth],
-    [facade(tower, towerWidth / 2, 0, Math.PI / 2), towerDepth],
-  ]) {
-    band(face, 'tower', span, towerHeight, towerHeight, .83);
-    const towerBays = [[.19, .29], [.558, .662], [.926, .987]];
-    const towerRows = [[.18, .37], [.45, .63], [.739, .9]];
-    glazedPanes(face, span, towerHeight, towerHeight, .83,
-      towerRows.flatMap(([top, base]) => towerBays.map(([left, right]) => [left, top, right, base])));
+  rippleContext.putImageData(ripples, 0, 0);
+  const rippleTexture = new THREE.CanvasTexture(rippleCanvas);
+  rippleTexture.wrapS = rippleTexture.wrapT = THREE.RepeatWrapping;
+  rippleTexture.repeat.set(3, 3);
+  const water = new THREE.MeshPhysicalMaterial({
+    color: 0x149eaf, roughness: .09, metalness: .28,
+    normalMap: rippleTexture, normalScale: new THREE.Vector2(.32, .32),
+    transparent: true, opacity: .88, clearcoat: 1,
+  });
+  box(building, 7.1, .18, 9.2, 7.0, upperFloor, 0, deck, { cast: true });
+  quad(building, 'terrace', [[3.45, upperFloor + .1, -4.6], [10.55, upperFloor + .1, -4.6], [10.55, upperFloor + .1, 4.6], [3.45, upperFloor + .1, 4.6]]);
+  const glazed = new THREE.MeshPhysicalMaterial({color: 0x76908a, roughness: .13, metalness: .3, transparent: true, opacity: .8});
+  box(building, 6.8, 2.8, .10, 7.0, upperFloor + 1.4, -4.2, glazed);
+  box(building, 7.3, .16, 1.7, 7.0, upperFloor + 2.9, -3.55, zinc);
+  for (let x = 3.5; x < 10.6; x += 1.1) box(building, .08, 2.8, .15, x, upperFloor + 1.4, -4.1, finSide, {cast:true});
+  // Recessed swimming basin with a separate shallow section.
+  box(building, 4.5, .15, 5.3, 7.15, upperFloor + .1, .8, concrete);
+  box(building, 4.05, .06, 4.85, 7.15, upperFloor + .19, .8, water);
+  box(building, 1.05, .05, 2.25, 8.58, upperFloor + .23, .0, water);
+  for (let z = -1.2; z < 1.2; z += .25) {
+    box(building, .028, .52, .028, 8.0, upperFloor + .44, z, frame);
   }
-
-  const concrete = material(0xc5b094);
-  for (let index = 0; index < 14; index++) {
-    const height = .145 * (index + 1);
-    box(building, 2.42, height, .34, -13.07, height / 2, 4.17 - index * .32, concrete, { cast: true });
+  box(building, .035, .035, 2.5, 8.0, upperFloor + .7, 0, frame);
+  const tub = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.04, .48, 64), concrete);
+  tub.position.set(8.7, upperFloor + .31, -3.0);
+  building.add(tub);
+  const tubWater = new THREE.Mesh(new THREE.CircleGeometry(.84, 64), water);
+  tubWater.rotation.x = -Math.PI / 2;
+  tubWater.position.set(8.7, upperFloor + .56, -3.0);
+  building.add(tubWater);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.92, .12, 12, 64), concrete);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(8.7, upperFloor + .56, -3);
+  building.add(rim);
+  for (const z of [-3.6, -1.5, .6, 2.7]) {
+    const chair = box(building, .72, .12, 1.65, 4.4, upperFloor + .38, z, concrete, {cast: true});
+    chair.rotation.x = -.09;
   }
-  for (const x of [-14.45, -11.69]) {
-    box(building, .25, .26, 4.67, x, .42, 2.06, concrete, { slope: 0, cast: true }).rotation.x = .415;
+  for (const z of [-4.5, 4.5]) {
+    box(building, 7.1, 1.0, .035, 7.0, upperFloor + .67, z, railing);
+    box(building, 7.1, .04, .04, 7.0, upperFloor + 1.2, z, frame);
   }
-  box(building, 4.45, .55, .24, -16.8, .26, 2.2, concrete, { cast: true });
+  box(building, .035, 1.0, 9.0, 10.55, upperFloor + .67, 0, railing);
+  for (let z = -4.5; z <= 4.5; z += 1.5) {
+    box(building, .04, 1.2, .04, 10.55, upperFloor + .6, z, frame);
+  }
 
   function floor(zone, left, right, front, rear, y) {
     quad(building, zone, [[left, y, rear], [right, y, rear], [right, y, front], [left, y, front]], undefined, tile);
@@ -520,10 +526,6 @@ function makeHotel(scene, atlas) {
   for (let x = -18; x < 19; x += 2.4) {
     for (let z = -8.1; z < 12.5; z += 2.4) floor('paving', x, x + 2.4, z + 2.4, z, .034);
   }
-  box(building, 4.7, 1.94, 6.8, -15.95, .96, -1.67, concrete, { cast: true });
-  floor('lawn', -18.3, -13.6, 1.61, -5.06, 1.944);
-  box(building, 2.45, 1.97, 3.75, -13.07, .975, -1.96, concrete);
-  floor('paving', -14.27, -11.87, -.095, -3.76, 1.987);
   for (const [x, z, w, d] of [[5.9, 8.15, 5.3, 3.8], [-12.5, 9.7, 4.6, 1.62], [1.5, 11.45, 7.2, 1.0]]) {
     box(building, w + .22, .095, d + .22, x, .052, z, concrete);
     floor('lawn', x - w / 2, x + w / 2, z + d / 2, z - d / 2, .106);
@@ -588,7 +590,7 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   let disposed = false;
   let fallbackView;
   let queuedEntry = false;
-  const atlas = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}media/hotel-facades.webp`, environmentReady, undefined, showFallback);
+  const atlas = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}media/hotel-overview-facades.webp`, environmentReady, undefined, showFallback);
   atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const { targets, blockers } = makeHotel(scene, atlas);
@@ -614,7 +616,7 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   const camera = new THREE.PerspectiveCamera(40.5, 1, .05, 290);
-  const focus = new THREE.Vector3(1.7, 5.6, 1.15);
+  const focus = new THREE.Vector3(0, 5.2, 0);
   const cameraOffset = new THREE.Spherical(37, START_POLAR_ANGLE, START_ANGLE);
   const desired = cameraOffset.clone();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');

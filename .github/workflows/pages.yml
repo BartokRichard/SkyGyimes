@@ -46,6 +46,6 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 5 --max-time 20 "$SITE_URL" -o /tmp/skigyimes-index.html
           python3 -c 'from pathlib import Path; page = Path("/tmp/skigyimes-index.html").read_text(); assert "<title>SkiGyimes | Wellness &amp; Hotel</title>" in page and "resort-destinations" in page'
-          for asset in media/resort-intro.webp media/resort-intro-mobile.webp media/resort-valley.webp media/resort-valley-winter.webp media/resort-rooftop.webp media/resort-pool.webp media/resort-bob.webp media/resort-ski.webp media/hotel-facades.webp media/room-alt.webp media/terrace-film.mp4; do
+          for asset in media/hotel-overview-facades.webp media/resort-intro.webp media/resort-intro-mobile.webp media/resort-valley.webp media/resort-valley-winter.webp media/resort-rooftop.webp media/resort-pool.webp media/resort-bob.webp media/resort-ski.webp media/hotel-facades.webp media/room-alt.webp media/terrace-film.mp4; do
             curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 5 --max-time 20 "${SITE_URL%/}/$asset" -o /dev/null
           done

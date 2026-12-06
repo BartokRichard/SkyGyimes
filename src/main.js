@@ -26,16 +26,16 @@ const scenes = {
     detail: 'A legfelső szinten van a kültéri medence, a sekélyebb rész és a pezsgőmedence.',
     alt: 'A SkiGyimes hotel tetőterasza nagy türkiz medencével és egy kisebb kerek pezsgőmedencével',
     next: 'aerial', film: true, zoom: 1.03, x: .56, y: .55,
-    effect: 'water', water: { points: [[.15,.42],[.43,.39],[.76,.61],[.565,.81],[.35,.65]] },
-    pins: [['water', 48, 57, 'Vízbe szállok'], ['aerial', 53, 31, 'Felülnézet'], ['tub', 89, 49, 'Pezsgőmedence']],
+    effect: 'water', water: { points: [[.12,.575],[.46,.425],[.74,.51],[.56,.84]] },
+    pins: [['water', 40, 62, 'Vízbe szállok'], ['aerial', 53, 31, 'Felülnézet'], ['tub', 86, 52, 'Pezsgőmedence']],
   },
   aerial: {
     title: 'A terasz felülről', mapName: 'Tetőterasz felülről', icon: 'layers', file: 'resort-rooftop-aerial',
     detail: 'Nézd meg a tető elrendezését, majd válassz a nagy medence és a pezsgőmedence között.',
     alt: 'A wellness tetőterasza felülnézetből, a nagy kültéri és a kerek pezsgőmedencével',
     next: 'water', zoom: 1, x: .5, y: .61,
-    effect: 'water', water: { points: [[.134,.279],[.322,.217],[.71,.669],[.465,.938]] },
-    pins: [['water', 42, 64, 'Nagy medence'], ['tub', 80, 57, 'Pezsgőmedence']],
+    effect: 'water', water: { points: [[.12,.575],[.46,.425],[.74,.51],[.56,.84]] },
+    pins: [['water', 40, 62, 'Nagy medence'], ['tub', 86, 52, 'Pezsgőmedence']],
   },
   water: {
     title: 'A kültéri medence vízszintből', mapName: 'Nagy kültéri medence', icon: 'waves', file: 'resort-pool',
@@ -473,9 +473,9 @@ function showDetails() {
 
 function openDestination(destination, focus = false) {
   showDetails();
-  if (destination === 'bob') {
+  if (destination === 'bob' || destination === 'ski') {
     if (!app.firstElementChild) render();
-    resortView.goToChapter('bob', focus);
+    resortView.goToChapter(destination, focus);
   } else openTour(destination === 'hotel' ? 'exterior' : 'terrace', focus);
 }
 
@@ -487,7 +487,7 @@ const opening = mountOpening(document.querySelector('#fent'), (destination, hash
 
 function followHash() {
   const hash = location.hash;
-  const destination = { '#hotel': 'hotel', '#wellness': 'wellness', '#bobpalya': 'bob' }[hash];
+  const destination = { '#hotel': 'hotel', '#wellness': 'wellness', '#bobpalya': 'bob', '#sipalya': 'ski' }[hash];
   if (destination) {
     openDestination(destination);
   } else if (hash === '#tura') {

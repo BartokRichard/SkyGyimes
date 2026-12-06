@@ -3,11 +3,11 @@ import './resort-opening.css';
 const frames = {
   landscape: {
     x: [.22, .83], y: [.19, .85],
-    pins: { hotel: [.425, .70], wellness: [.555, .565], bob: [.765, .40] },
+    pins: { hotel: [.425, .68], wellness: [.53, .56], bob: [.35, .29], ski: [.22, .30] },
   },
   portrait: {
-    x: [.23, .80], y: [.33, .59],
-    pins: { hotel: [.575, .545], wellness: [.709, .519], bob: [.65, .414] },
+    x: [.32, .91], y: [.38, .66],
+    pins: { hotel: [.55, .60], wellness: [.68, .555], bob: [.51, .44], ski: [.31, .445] },
   },
 };
 
@@ -35,6 +35,7 @@ export function mountOpening(opening, onChoose) {
   let pending = 0;
   let focusOnArrival = false;
   let arrived = false;
+  let entering = false;
 
   function travel() {
     return Math.max(0, opening.offsetHeight - stage.offsetHeight);
@@ -42,6 +43,7 @@ export function mountOpening(opening, onChoose) {
 
   function paint() {
     pending = 0;
+    if (entering) return;
     const distance = travel();
     const offset = -opening.getBoundingClientRect().top;
     const progress = distance ? clamp(offset / distance, 0, 1) : 1;
@@ -111,10 +113,40 @@ export function mountOpening(opening, onChoose) {
     });
   }
   for (const link of links) {
-    link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !arrived) return;
+    link.addEventListener('click', async (event) => {
+      if (entering || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !arrived) return;
       event.preventDefault();
+      entering = true;
+      opening.classList.add('is-entering');
+      destinations.inert = true;
+      const frame = image.naturalHeight > image.naturalWidth ? frames.portrait : frames.landscape;
+      const [x, y] = frame.pins[link.dataset.openingDestination];
+      const imageBox = image.getBoundingClientRect();
+      const stageBox = stage.getBoundingClientRect();
+      const centerX = imageBox.left - stageBox.left + imageBox.width * x;
+      const centerY = imageBox.top - stageBox.top + imageBox.height * y;
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(image).transform);
+      const zoom = link.dataset.openingDestination === 'hotel' ? 1.65 : 2.1;
+      const duration = motion.matches ? 0 : 1100;
+      const animation = image.animate([
+        { transform: image.style.transform },
+        { transform: `translate3d(${stage.clientWidth / 2 + (matrix.e - centerX) * zoom}px, ${stage.clientHeight / 2 + (matrix.f - centerY) * zoom}px, 0) scale(${matrix.a * zoom})` },
+      ], { duration, easing: 'cubic-bezier(.45,0,.15,1)', fill: 'forwards' });
+      await animation.finished;
+      const snapshot = stage.cloneNode(true);
+      snapshot.className = 'resort-arrival-snapshot';
+      snapshot.replaceChildren(snapshot.querySelector('picture'), snapshot.querySelector('.resort-opening__shade'));
+      snapshot.inert = true;
+      snapshot.setAttribute('aria-hidden', 'true');
+      snapshot.querySelector('.resort-opening__image').style.transform = getComputedStyle(image).transform;
+      document.body.append(snapshot);
       onChoose(link.dataset.openingDestination, link.hash);
+      const reveal = snapshot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: motion.matches ? 0 : 650, easing: 'ease-out' });
+      reveal.finished.then(() => snapshot.remove());
+      animation.cancel();
+      opening.classList.remove('is-entering');
+      entering = false;
+      destinations.inert = false;
     });
   }
 
