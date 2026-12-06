@@ -8,6 +8,7 @@ import {
 } from 'lucide';
 import './style.css';
 import { mountResort } from './resort.js';
+import { createHotelCinema } from './hotel-cinema.js';
 import { mountOpening } from './resort-opening.js';
 import { mountResortEffects } from './resort-effects.js';
 
@@ -115,6 +116,11 @@ let generation = 0;
 let fullscreenFallback = false;
 
 function selectMode(next) {
+  if (next === 'hotel') {
+    history.pushState(null, '', '#hotel');
+    hotelCinema.open();
+    return;
+  }
   if (next !== mode) {
     mode = next;
     selectScene(routes[mode][0]);
@@ -454,7 +460,20 @@ const details = document.querySelector('#resort-details');
 const tour = document.querySelector('#tura');
 let resortView;
 
+const hotelCinema = createHotelCinema({
+  drawIcons,
+  onClose() {
+    history.pushState(null, '', '#resort-destinations');
+    followHash();
+  },
+});
+
 function openTour(sceneId, focus = false) {
+  if (routes.hotel.includes(sceneId)) {
+    if (location.hash !== '#hotel') history.pushState(null, '', '#hotel');
+    hotelCinema.open();
+    return;
+  }
   mode = routes.hotel.includes(sceneId) ? 'hotel' : 'wellness';
   selectScene(sceneId, focus ? 'stage' : undefined);
   tour.scrollIntoView({ behavior: 'instant' });
@@ -472,6 +491,11 @@ function showDetails() {
 }
 
 function openDestination(destination, focus = false) {
+  if (destination === 'hotel') {
+    hotelCinema.open();
+    return;
+  }
+  hotelCinema.close();
   showDetails();
   if (destination === 'bob' || destination === 'ski') {
     if (!app.firstElementChild) render();
@@ -487,6 +511,7 @@ const opening = mountOpening(document.querySelector('#fent'), (destination, hash
 
 function followHash() {
   const hash = location.hash;
+  if (hash !== '#hotel') hotelCinema.close();
   const destination = { '#hotel': 'hotel', '#wellness': 'wellness', '#bobpalya': 'bob', '#sipalya': 'ski' }[hash];
   if (destination) {
     openDestination(destination);

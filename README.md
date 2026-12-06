@@ -2,6 +2,8 @@
 
 Magyar nyelvű bejárás a SkiGyimes üdülőhelyhez. A teljes képernyős nyitópanoráma együtt mutatja a hotelt, a tetőtéri wellnesst és a bobpályát. Görgetésre folyamatosan közelít a kép, majd a végponton a három helyszín közül lehet választani. A széles és az álló képkivágás külön, a referenciafotók alapján készült. A völgyből a hotel legfelső szintjén lévő wellnesshez, a bobpályához és a sípályához jutunk el. A jelenetek görgetéssel, helyszínválasztással vagy automatikus lejátszással követhetők. A felvonóknál külön sípálya-belépő jelenik meg. A helyszín kiválasztása a panorámába közelítéssel és áttűnéssel indul. A hotelmodell homlokzatát és tetőteraszát az új áttekintő alapján rekonstruáltuk, külön sekély medencerésszel és jacuzzival. A térképen hómentes és téli látkép között lehet váltani. A részletes bejárásból elérhető a hotel forgatható modellje és bemutatószobája, a tetőterasz felülnézete, a medencék és a szaunák.
 
+A hotel kiválasztása önálló, teljes képernyős bejárást nyit. A fotóminőség megőrzésére az áttekintőből és egy szomszédos kameranézetből optikai mozgásbecsléssel készített videó adja a húzással vezérelhető, korlátozott szögű külső kameramozgást. Az ablakok kijelölhetők, a belépés folyamatos közelítéssel vezet ugyanabba a referenciafotók alapján berendezett, körbenézhető mintaszobába. A vissza gomb a hotel elé, majd a nyitópanorámára vezet.
+
 ## Futtatás
 
 Node.js 20.19+ (a 20-as ágon) vagy 22.12+ szükséges.

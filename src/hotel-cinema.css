@@ -1,0 +1,55 @@
+.hotel-cinema {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #fffaf0;
+  background: #18251c;
+}
+.hotel-cinema::backdrop { background: #18251c; }
+.hotel-cinema__exterior, .hotel-cinema__room, .hotel-cinema__panorama, .hotel-cinema__shade { position: absolute; inset: 0; }
+.hotel-cinema__exterior { overflow: hidden; touch-action: none; cursor: grab; }
+.hotel-cinema__exterior:active { cursor: grabbing; }
+.hotel-cinema__camera { position: absolute; will-change: transform; }
+.hotel-cinema__poster, .hotel-cinema__orbit, .hotel-cinema__windows { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hotel-cinema__poster, .hotel-cinema__orbit { object-fit: fill; pointer-events: none; user-select: none; }
+.hotel-cinema__orbit { opacity: 0; }
+.hotel-cinema__orbit.is-ready { opacity: 1; }
+.hotel-cinema__room { background: #bbac97; }
+.hotel-cinema__room > img { width: 100%; height: 100%; object-fit: cover; }
+.hotel-cinema__shade { pointer-events: none; background: linear-gradient(180deg,#0d1e1b70,transparent 23%,transparent 67%,#102019b5); }
+.hotel-cinema__header { position: absolute; left: 0; top: 0; right: 0; padding: max(22px,env(safe-area-inset-top)) clamp(16px,3vw,52px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hotel-cinema button { color: inherit; }
+.hotel-cinema__header button, .hotel-cinema__controls button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 10px 15px; border: 1px solid #fff4d969; border-radius: 6px; background: #17291edb; font-size: 12px; font-weight: 750; }
+.hotel-cinema button:hover { background-color: #3c503be8; }
+.hotel-cinema button:focus-visible { outline: 2px solid #fff0b0; outline-offset: 3px; }
+.hotel-cinema button svg { width: 18px; height: 18px; }
+.hotel-cinema__brand { font-size: 22px; font-weight: 800; text-shadow: 0 2px 6px #15251a; }
+.hotel-cinema__window { position: absolute; transform: translate(-50%,-50%); border: 1px solid #fff6cf80; background: #ffeba50a; border-radius: 1px; min-width: 24px; min-height: 32px; transition: background .2s,box-shadow .2s; }
+.hotel-cinema__window svg { opacity: 0; color: #fff8df; filter: drop-shadow(0 1px 3px #000); }
+.hotel-cinema__window:hover, .hotel-cinema__window:focus-visible { background: #ffe7a24f !important; box-shadow: 0 0 0 3px #fff3c54d; }
+.hotel-cinema__window:hover svg, .hotel-cinema__window:focus-visible svg { opacity: 1; }
+.hotel-cinema__caption { position: absolute; bottom: max(62px,10vh); left: clamp(20px,4vw,70px); pointer-events: none; text-shadow: 0 2px 12px #112519; }
+.hotel-cinema__caption p { font-size: 10px; font-weight: 800; letter-spacing: .2em; }
+.hotel-cinema__caption h2 { font-size: clamp(38px,5vw,76px); }
+.hotel-cinema__caption > span { display: block; margin-top: 12px; font-size: 12px; }
+.hotel-cinema__controls { position: absolute; right: clamp(20px,4vw,70px); bottom: max(24px,env(safe-area-inset-bottom)); display: flex; gap: 7px; }
+.hotel-cinema__note { position: absolute; left: clamp(20px,4vw,70px); bottom: 17px; margin: 0; font-size: 10px; opacity: .8; }
+.hotel-cinema.is-entering .hotel-cinema__windows, .hotel-cinema.is-entering .hotel-cinema__caption, .hotel-cinema.is-entering .hotel-cinema__controls { opacity: 0; pointer-events: none; }
+.hotel-cinema [hidden] { display: none !important; }
+@media (max-width: 650px) {
+  .hotel-cinema__brand { display: none; }
+  .hotel-cinema__header button { font-size: 10px; padding: 9px; }
+  .hotel-cinema__caption { bottom: 140px; }
+  .hotel-cinema__caption h2 { font-size: 42px; }
+  .hotel-cinema__controls { right: 16px; left: 16px; bottom: max(45px,env(safe-area-inset-bottom)); justify-content: flex-end; gap: 5px; }
+  .hotel-cinema__controls button { padding: 10px; }
+  .hotel-cinema__enter { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .hotel-cinema__window { transition: none; } }
