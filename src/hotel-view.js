@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const START_DEGREES = -51;
-const START_POLAR_ANGLE = Math.PI / 2 + .045;
+const START_POLAR_ANGLE = Math.PI / 2 + .085;
 const ENTRY_DURATION = 1650;
 const START_ANGLE = THREE.MathUtils.degToRad(START_DEGREES);
 const MIN_ZOOM = 0.72;
@@ -162,49 +163,36 @@ function entryEase(t) {
   return t * t * (3 - 2 * t);
 }
 
-function makeSurfaceMaps() {
-  let randomSeed = 829;
+function makeGrassTexture() {
+  let seed = 829;
   function random() {
-    randomSeed = (1664525 * randomSeed + 1013904223) >>> 0;
-    return randomSeed / 4294967296;
+    seed = (1664525 * seed + 1013904223) >>> 0;
+    return seed / 4294967296;
   }
 
-  function paint(base, direction, repeats = 1) {
-    const canvas = document.createElement('canvas');
-    const size = 256;
-    canvas.width = size;
-    canvas.height = size;
-    const context = canvas.getContext('2d');
-    context.fillStyle = base;
-    context.fillRect(0, 0, size, size);
-    for (let i = 0; i < 3300; i++) {
-      const alpha = .02 + random() * .14;
-      context.fillStyle = random() > .56 ? `rgba(20,12,5,${alpha})` : `rgba(255,244,218,${alpha})`;
-      const x = random() * size;
-      const y = random() * size;
-      if (direction === 'wood') {
-        context.fillRect(x, y, .26 + random() * 1.9, 18 + random() * 80);
-      } else {
-        const width = 1 + random() * (direction === 'grass' ? 12 : 4);
-        context.fillRect(x, y, width, width * .62);
-      }
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(repeats, repeats);
-    texture.anisotropy = 4;
-    return texture;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#a0a58a';
+  context.fillRect(0, 0, size, size);
+  for (let i = 0; i < 3300; i++) {
+    const alpha = .02 + random() * .14;
+    context.fillStyle = random() > .56 ? `rgba(20,12,5,${alpha})` : `rgba(255,244,218,${alpha})`;
+    const x = random() * size;
+    const y = random() * size;
+    const width = 1 + random() * 12;
+    context.fillRect(x, y, width, width * .62);
   }
-
-  return {
-    grass: paint('#a0a58a', 'grass', 49),
-    stone: paint('#e0dcd2', 'stone'),
-    wood: paint('#e2d4c2', 'wood'),
-  };
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(49, 49);
+  texture.anisotropy = 4;
+  return texture;
 }
 
-function makeEnvironment(scene, maps) {
+function makeEnvironment(scene, grassTexture) {
   scene.background = new THREE.Color(0xb4c9d6);
   scene.fog = new THREE.FogExp2(0xb5c4ba, .004);
   const hemisphere = new THREE.HemisphereLight(0xe6eff9, 0xaaa084, 1.40);
@@ -223,7 +211,23 @@ function makeEnvironment(scene, maps) {
   sun.shadow.radius = 2.4;
   scene.add(hemisphere, sun);
 
-  const grass = new THREE.MeshStandardMaterial({ color: 0x718051, map: maps.grass, roughness: 1 });
+  const grass = new THREE.MeshStandardMaterial({
+    color: 0x778451,
+    map: grassTexture,
+    roughness: 1,
+    transparent: true,
+    depthWrite: false,
+  });
+  // Blend the near terrain into the valley image rather than showing the edge of the disc.
+  grass.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec2 groundPoint;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n groundPoint = position.xy;',
+    );
+    shader.fragmentShader = 'varying vec2 groundPoint;\n' + shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>\n gl_FragColor.a *= 1.0 - smoothstep(25.0, 56.0, length(groundPoint));',
+    );
+  };
   const ground = new THREE.Mesh(new THREE.CircleGeometry(57, 64), grass);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -.075;
@@ -232,214 +236,319 @@ function makeEnvironment(scene, maps) {
   return sun;
 }
 
-function makeHotel(scene, maps) {
+const ATLAS_WIDTH = 2048;
+const ATLAS_HEIGHT = 1704;
+// Rectified facade and surface photographs, all packed into one texture.
+const regions = {
+  longWood: [0, 0, 1424, 344],
+  endWood: [1432, 0, 608, 344],
+  longFins: [0, 352, 1424, 282],
+  endFins: [1432, 352, 608, 282],
+  longLobby: [0, 642, 1424, 196],
+  endLobby: [1432, 642, 608, 196],
+  annexWood: [0, 846, 714, 224],
+  annexLobby: [0, 1078, 714, 190],
+  tower: [722, 846, 432, 422],
+  paving: [1162, 846, 428, 422],
+  road: [1598, 846, 442, 422],
+  lawn: [0, 1276, 714, 424],
+  zinc: [1162, 1276, 428, 424],
+};
+
+function makeHotel(scene, atlas) {
   const building = new THREE.Group();
   scene.add(building);
-  const surface = (color, roughness = .9) => new THREE.MeshStandardMaterial({ color, roughness });
-  const stone = surface(0xc6b9a6);
-  stone.map = maps.stone;
-  const white = surface(0xe2e1d8);
-  white.map = maps.stone;
-  const frame = surface(0x4c5049, .56);
-  const slate = surface(0x444c4e, .82);
-  const soffit = surface(0x6a665b);
-  const slab = surface(0x96948b);
-  const recess = surface(0x71624f);
-  const interior = new THREE.MeshStandardMaterial({ color: 0x544e42, emissive: 0xc98d4c, emissiveIntensity: .08 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x899ca1, metalness: .69, roughness: .24, opacity: .78, transparent: true });
-  const blinds = surface(0xb4a38c);
-  const wood = surface(0xad7542);
-  const fins = [surface(0xbcbeb4), surface(0xd9d8c8), surface(0xa6a89e)];
-  const grain = [0xac7449, 0xb17d52, 0xb78256, 0xa8734c, 0xb38050, 0xb07d4f].map(color => {
-    const material = surface(color, .78);
-    material.map = maps.wood;
-    return material;
+  const photo = new THREE.MeshBasicMaterial({ map: atlas, toneMapped: false });
+  const tile = new THREE.MeshStandardMaterial({ map: atlas, bumpMap: atlas, bumpScale: .024, color: 0xdcd4c4, roughness: .92, envMapIntensity: .16 });
+  const material = (color, roughness = .87) => new THREE.MeshStandardMaterial({ color, roughness });
+  const recess = material(0x584637);
+  const frame = material(0x4d483e);
+  const underside = material(0x57534c, .73);
+  const zinc = material(0x55595a, .55);
+  const zincSeam = material(0x67696a, .6);
+  const finSide = material(0xa6a198, .58);
+  const railing = new THREE.MeshPhysicalMaterial({
+    color: 0x929e9f,
+    transparent: true,
+    opacity: .21,
+    roughness: .25,
+    metalness: .34,
+    envMapIntensity: .65,
+    depthWrite: false,
   });
-  const paving = [0x95948c, 0x9a9890, 0x9d9a91, 0xa19e96].map(color => {
-    const material = surface(color);
-    material.map = maps.stone;
-    return material;
-  });
-  const geometry = new THREE.BoxGeometry(1, 1, 1);
-  const batches = new Map();
+  const cube = new THREE.BoxGeometry(1, 1, 1);
   const targets = [];
   const blockers = [];
-  const matrix = new THREE.Matrix4();
+  const meshes = new Map();
+  const panels = new Map();
 
-  function box(parent, width, height, depth, x, y, z, material, { block = false, rotation = 0 } = {}) {
-    const mesh = new THREE.Mesh(geometry, material);
+  function facade(parent, x, z, rotation) {
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    group.rotation.y = rotation;
+    parent.add(group);
+    return group;
+  }
+
+  function box(parent, width, height, depth, x, y, z, surface, { block = false, slope = 0, cast = false } = {}) {
+    const mesh = new THREE.Mesh(cube, surface);
     mesh.position.set(x, y, z);
     mesh.scale.set(width, height, depth);
-    mesh.rotation.z = rotation;
+    mesh.rotation.z = slope;
     parent.add(mesh);
-    mesh.castShadow = block;
-    mesh.receiveShadow = true;
     if (block) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       blockers.push(mesh);
     } else {
-      if (!batches.has(material)) batches.set(material, []);
-      batches.get(material).push(mesh);
+      const key = surface.uuid + String(cast);
+      if (!meshes.has(key)) meshes.set(key, { surface, cast, objects: [] });
+      meshes.get(key).objects.push(mesh);
     }
     return mesh;
   }
 
-  function facade(parent, x, z, rotation) {
-    const face = new THREE.Group();
-    face.position.set(x, 0, z);
-    face.rotation.y = rotation;
-    parent.add(face);
-    return face;
+  function quad(parent, zone, corners, coords = [[0, 0], [1, 0], [1, 1], [0, 1]], surface = photo) {
+    const [x, y, w, h] = regions[zone];
+    const geometry = new THREE.BufferGeometry();
+    const uvs = coords.flatMap(([u, v]) => [
+      (x + .5 + u * (w - 1)) / ATLAS_WIDTH,
+      1 - (y + .5 + v * (h - 1)) / ATLAS_HEIGHT,
+    ]);
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex([0, 2, 1, 0, 3, 2]);
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, surface);
+    mesh.receiveShadow = surface === tile;
+    parent.add(mesh);
+    if (!panels.has(surface)) panels.set(surface, []);
+    panels.get(surface).push(mesh);
+    return mesh;
   }
 
-  function windowAt(face, x, y, width, height, { pale = true, entrance = false, index = 0 } = {}) {
-    if (pale) box(face, width + .34, height + .33, .10, x, y, .112, white);
-    box(face, width + .04, height + .04, .08, x, y, .173, frame);
-    box(face, width - .075, height - .08, .02, x, y, .219, interior);
-    box(face, width * .23, height - .08, .023, x - width * .36, y, .235, blinds);
-    box(face, width - .073, height - .08, .014, x, y, .25, glass);
-    box(face, .038, height - .06, .016, x + width * (index % 2 ? .14 : -.03), y, .267, frame);
-    box(face, width + .26, .075, .19, x, y - height / 2 - .10, .183, slab);
-    if (!entrance) {
-      const target = new THREE.Mesh(geometry, frame);
-      target.scale.set(width + .30, height + .25, .02);
-      target.position.set(x, y, .31);
-      target.visible = false;
-      face.add(target);
-      targets.push(target);
+  function band(parent, zone, width, topLeft, topRight, bottom, openings = []) {
+    const point = (u, v, z = 0) => {
+      const top = THREE.MathUtils.lerp(topLeft, topRight, u);
+      return [(u - .5) * width, THREE.MathUtils.lerp(top, bottom, v), z];
+    };
+    function patch(left, top, right, base, inset = 0) {
+      if (right <= left || base <= top) return;
+      const coords = [[left, top], [right, top], [right, base], [left, base]];
+      quad(parent, zone, coords.map(([u, v]) => point(u, v, inset)), coords);
+    }
+
+    // Split the photographed panel around each opening so a rotation reveals its jambs.
+    const rows = Map.groupBy(openings, opening => opening.top);
+    let nextRow = 0;
+    for (const [top, row] of [...rows.entries()].sort(([a], [b]) => a - b)) {
+      const base = row[0].base;
+      patch(0, nextRow, 1, top);
+      let nextWindow = 0;
+      for (const { left, right, depth, balcony } of row) {
+        patch(nextWindow, top, left, base);
+        patch(left, top, right, base, -depth);
+        const midX = (left + right) / 2;
+        const upper = point(midX, top)[1];
+        const lower = point(midX, base)[1];
+        const spanX = (right - left) * width;
+        const y = (upper + lower) / 2;
+        const x = point(midX, top)[0];
+        const height = upper - lower;
+        for (const side of [-1, 1]) {
+          box(parent, .025, height, depth, x + side * spanX / 2, y, -depth / 2, recess);
+          box(parent, spanX, .025, depth, x, y + side * height / 2, -depth / 2, recess);
+        }
+        if (balcony) {
+          box(parent, spanX + .02, .036, .11, x, lower + height * .38, .011, frame);
+          box(parent, spanX, height * .36, .02, x, lower + height * .18, .018, railing);
+        }
+        addTarget(parent, x, y, spanX, height);
+        nextWindow = right;
+      }
+      patch(nextWindow, top, 1, base);
+      nextRow = base;
+    }
+    patch(0, nextRow, 1, 1);
+  }
+
+  function addTarget(parent, x, y, width, height) {
+    const target = new THREE.Mesh(cube, frame);
+    target.scale.set(width + .08, height + .09, .022);
+    target.position.set(x, y, .085);
+    target.visible = false;
+    parent.add(target);
+    targets.push(target);
+  }
+
+  function glazedPanes(parent, width, topLeft, topRight, bottom, panes) {
+    for (const [left, top, right, base] of panes) {
+      const u = (left + right) / 2;
+      const height = THREE.MathUtils.lerp(topLeft, topRight, u) - bottom;
+      addTarget(parent, (u - .5) * width, bottom + (1 - (top + base) / 2) * height,
+        (right - left) * width, (base - top) * height);
     }
   }
 
-  function longRoof(parent, span, depth, height, rise = .48) {
-    const sheet = box(parent, span, .20, depth, 0, height, 0, slate, {
-      block: true, rotation: Math.atan2(-rise, span),
-    });
-    box(parent, span - .13, .11, depth - .16, 0, height - .145, 0, soffit, { rotation: sheet.rotation.z });
-    for (let x = -span / 2 + .38; x <= span / 2 - .12; x += .68) {
-      box(parent, .025, .022, depth - .05, x, height - x * rise / span + .108, 0, soffit);
+  function roof(parent, width, depth, height, rise = .32) {
+    const slope = Math.atan2(-rise, width);
+    box(parent, width, .15, depth, 0, height, 0, zinc, { block: true, slope });
+    box(parent, width - .075, .14, depth - .055, 0, height - .14, 0, underside, { slope, cast: true });
+    const zincHeight = x => height - x * rise / width + .105;
+    quad(parent, 'zinc', [
+      [-width / 2, zincHeight(-width / 2), -depth / 2],
+      [width / 2, zincHeight(width / 2), -depth / 2],
+      [width / 2, zincHeight(width / 2), depth / 2],
+      [-width / 2, zincHeight(-width / 2), depth / 2],
+    ], undefined, tile);
+    for (let x = -width / 2 + .28; x < width / 2; x += .52) {
+      box(parent, .023, .026, depth, x, height - x * rise / width + .085, 0, zincSeam);
+      box(parent, .018, .022, depth - .035, x, height - x * rise / width - .214, 0, zincSeam);
     }
+  }
+
+  function openings(bays, rows, depth) {
+    return rows.flatMap(([top, base]) => bays.map(([left, right, balcony]) => ({
+      left, right, top, base, depth: balcony ? .55 : depth, balcony,
+    })));
   }
 
   const width = 21.2;
   const depth = 9.2;
-  const plinth = 2.45;
-  const woodTop = 7.15;
-  const roofY = 10.48;
-  const mainRoofRise = 1.22;
+  const groundHeight = 2.45;
+  const upperFloor = 7.23;
+  const roofNear = 10.79;
+  const roofFar = 10.15;
+  box(building, width - 1.21, roofFar - .15, depth - 1.21, 0, (roofFar - .15) / 2, 0, recess, { block: true });
+  roof(building, width + 1.7, depth + 1.54, (roofNear + roofFar) / 2 + .17, roofNear - roofFar + .04);
 
-  box(building, width - .43, plinth, depth - .61, 0, plinth / 2, 0, stone, { block: true });
-  box(building, width, woodTop - plinth, depth, 0, (woodTop + plinth) / 2, 0, wood, { block: true });
-  box(building, width - .14, roofY - woodTop, depth - .14, 0, (roofY + woodTop) / 2, 0, recess, { block: true });
-  longRoof(building, width + 1.52, depth + 1.86, roofY + .17, mainRoofRise);
-
-  const faces = [
-    { face: facade(building, 0, depth / 2, 0), span: width, front: true },
-    { face: facade(building, -width / 2, 0, -Math.PI / 2), span: depth, end: true },
-    { face: facade(building, 0, -depth / 2, Math.PI), span: width },
-    { face: facade(building, width / 2, 0, Math.PI / 2), span: depth },
+  const longBays = [
+    [.033, .144], [.211, .257], [.324, .372], [.438, .486],
+    [.553, .603], [.665, .713], [.777, .827], [.892, .938],
   ];
-  for (const { face, span, front, end } of faces) {
-    const count = Math.floor(span / .14);
-    for (let i = 0; i < count; i++) {
-      const x = (i - (count - 1) / 2) * span / count;
-      box(face, .126, woodTop - plinth, .055, x, (woodTop + plinth) / 2, .031, grain[(i * 13 + Math.floor(i / 4)) % grain.length]);
+  const endBays = [[.053, .455, true], [.666, .918]];
+  const guestRows = [[.105, .418], [.55, .879]];
+  for (const [face, span, long, near, mirrored] of [
+    [facade(building, 0, depth / 2, 0), width, true, true, false],
+    [facade(building, -width / 2, 0, -Math.PI / 2), depth, false, true, false],
+    [facade(building, 0, -depth / 2, Math.PI), width, true, false, true],
+    [facade(building, width / 2, 0, Math.PI / 2), depth, false, false, false],
+  ]) {
+    const rightEdge = long ? (mirrored ? roofNear : roofFar) : near ? roofNear : roofFar;
+    const leftEdge = long ? (mirrored ? roofFar : roofNear) : rightEdge;
+    const prefix = long ? 'long' : 'end';
+    band(face, prefix + 'Wood', span, upperFloor, upperFloor, groundHeight, openings(long ? longBays : endBays, guestRows, .19));
+    band(face, prefix + 'Fins', span, leftEdge, rightEdge, upperFloor);
+    const lobby = facade(face, 0, -.01, 0);
+    band(lobby, prefix + 'Lobby', span, groundHeight, groundHeight, 0);
+    const lobbyBays = long
+      ? [[.042, .13], [.221, .274], [.328, .389], [.448, .494], [.547, .610], [.66, .712], [.949, .995]]
+      : [[.22, .48], [.71, .92]];
+    glazedPanes(lobby, span, groundHeight, groundHeight, 0, lobbyBays.map(([left, right]) => [left, .21, right, .93]));
+    if (!long) {
+      glazedPanes(face, span, leftEdge, rightEdge, upperFloor, [[.30, .52, .51, .84], [.79, .29, .878, .82]]);
     }
-
-    const bays = span === width ? [-8.65, -5.9, -3.2, -.55, 2.1, 4.75, 7.4, 9.25] : [-3.1, -.15, 2.85];
-    for (const [index, x] of bays.entries()) {
-      if (front || end) {
-        box(face, .36, plinth - .11, .53, x - .9, plinth / 2, .13, stone, { block: true });
-        windowAt(face, x + .24, 1.04, index % 3 === 0 ? 1.52 : 1.26, 1.98, { pale: false, entrance: true, index });
-      } else {
-        windowAt(face, x, 1.35, 1.23, 1.35, { entrance: true, index });
-      }
-      const corner = (front && index === 0) || (end && index === 2);
-      for (const y of [3.66, 5.86]) {
-        if (corner) {
-          const padX = front ? x - .33 : x + .47;
-          box(face, front ? 3.2 : 2.8, 1.63, .075, padX, y, .070, white);
-        }
-        windowAt(face, x, y, corner ? 1.91 : 1.25, 1.37, { index });
-      }
-      windowAt(face, x, 8.53, corner ? 2.05 : 1.59, 1.66, { pale: false, index });
-    }
-
-    if (end) {
-      for (const y of [3.66, 5.86]) {
-        box(face, 2.45, 1.56, .055, -1.93, y, .118, recess);
-        box(face, 2.55, .13, .73, -1.93, y - .78, .35, wood);
-        box(face, 2.46, .43, .052, -1.93, y - .56, .68, glass);
-        box(face, 2.52, .058, .085, -1.93, y - .32, .68, frame);
-      }
-    }
-
-    const slats = Math.floor(span / .325);
+    const slats = long ? 57 : 21;
     for (let i = 0; i < slats; i++) {
-      const x = (i - (slats - 1) / 2) * span / slats;
-      const slope = mainRoofRise / (width + 1.52);
-      const roofOffset = span === width ? (front ? -x : x) * slope : (end ? 1 : -1) * width * slope / 2;
-      const top = roofY + roofOffset;
-      box(face, .085, top - woodTop, .22, x, (top + woodTop) / 2, .133, fins[i % fins.length]);
+      const u = (i + .5) / slats;
+      const top = THREE.MathUtils.lerp(leftEdge, rightEdge, u);
+      box(face, .031, top - upperFloor, .105, (u - .5) * span, (top + upperFloor) / 2, -.013, finSide, { cast: true });
     }
   }
 
+  // The wing runs across the courtyard, perpendicular to the main guest block.
   const annex = new THREE.Group();
-  annex.position.set(14.95, 0, 1.25);
+  annex.position.set(13.18, 0, 4.65);
+  annex.rotation.y = -Math.PI / 2;
   building.add(annex);
-  const annexWidth = 9.1;
-  const annexDepth = 5.8;
-  const annexTop = 4.85;
-  box(annex, annexWidth, 2.14, annexDepth, 0, 1.07, 0, stone, { block: true });
-  box(annex, annexWidth, annexTop - 2.14, annexDepth, 0, (annexTop + 2.14) / 2, 0, wood, { block: true });
-  longRoof(annex, annexWidth + .57, annexDepth + .72, annexTop + .21);
+  const annexWidth = 11.2;
+  const annexDepth = 5.2;
+  const annexHigh = 4.81;
+  box(annex, annexWidth - .57, annexHigh - .2, annexDepth - .61, 0, (annexHigh - .2) / 2, 0, recess, { block: true });
+  roof(annex, annexWidth + .64, annexDepth + .72, annexHigh + .10, -.21);
   for (const [face, span] of [
     [facade(annex, 0, annexDepth / 2, 0), annexWidth],
     [facade(annex, 0, -annexDepth / 2, Math.PI), annexWidth],
     [facade(annex, annexWidth / 2, 0, Math.PI / 2), annexDepth],
+    [facade(annex, -annexWidth / 2, 0, -Math.PI / 2), annexDepth],
   ]) {
-    const count = Math.floor(span / 1.28);
-    for (let i = 0; i < count; i++) {
-      const x = (i - (count - 1) / 2) * span / count;
-      windowAt(face, x, 3.47, .77, 1.65, { pale: false, index: i });
-      windowAt(face, x, 1.06, .84, 1.82, { pale: false, entrance: true, index: i });
-    }
-    for (let x = -span / 2 + .2; x < span / 2; x += .35) {
-      box(face, .075, 2.55, .20, x, 3.59, .119, fins[1]);
-    }
+    band(face, 'annexWood', span, annexHigh, annexHigh, 2.16);
+    band(face, 'annexLobby', span, 2.16, 2.16, 0);
+    glazedPanes(face, span, annexHigh, annexHigh, 2.16, [
+      [.37, .13, .43, .60], [.48, .13, .54, .60], [.59, .13, .65, .60], [.735, .14, .94, .8],
+    ]);
+    glazedPanes(face, span, 2.16, 2.16, 0, [
+      [.04, .18, .18, .93], [.33, .18, .52, .93], [.634, .18, .824, .93], [.915, .18, .99, .93],
+    ]);
   }
 
   const tower = new THREE.Group();
-  tower.position.set(-9.7, 0, -3.9);
+  tower.position.set(-9.6, 0, -5.15);
   building.add(tower);
-  box(tower, 4.0, 8.6, 4.5, 0, 4.3, 0, white, { block: true });
-  longRoof(tower, 4.5, 5, 8.76);
-  const towerSide = facade(tower, -2, 0, -Math.PI / 2);
-  for (const x of [-1.4, 0, 1.4]) {
-    for (const y of [3.5, 5.53, 7.48]) windowAt(towerSide, x, y, .48, 1.11, { pale: false });
-  }
-  for (let index = 0; index < 7; index++) {
-    box(building, 2.25, .17 * (index + 1), .49, -12.35, .085 * (index + 1), 4.2 - index * .43, stone);
+  const towerWidth = 3.9;
+  const towerDepth = 5.8;
+  const towerHeight = 8.86;
+  box(tower, towerWidth - .3, towerHeight - .12, towerDepth - .34, 0, (towerHeight - .12) / 2, 0, recess, { block: true });
+  roof(tower, towerWidth + .56, towerDepth + .75, towerHeight + .12);
+  for (const [face, span] of [
+    [facade(tower, 0, towerDepth / 2, 0), towerWidth],
+    [facade(tower, -towerWidth / 2, 0, -Math.PI / 2), towerDepth],
+    [facade(tower, 0, -towerDepth / 2, Math.PI), towerWidth],
+    [facade(tower, towerWidth / 2, 0, Math.PI / 2), towerDepth],
+  ]) {
+    band(face, 'tower', span, towerHeight, towerHeight, .83);
+    const towerBays = [[.19, .29], [.558, .662], [.926, .987]];
+    const towerRows = [[.18, .37], [.45, .63], [.739, .9]];
+    glazedPanes(face, span, towerHeight, towerHeight, .83,
+      towerRows.flatMap(([top, base]) => towerBays.map(([left, right]) => [left, top, right, base])));
   }
 
-  box(building, 35, .09, 17.4, 1.05, -.018, 2, slab);
-  for (let row = 0; row < 17; row++) {
-    for (let col = 0; col < 38; col++) {
-      const x = -16.7 + col * .9 + (row % 2) * .23;
-      const z = 2.8 + row * .43;
-      if (row > 4 && col > 20 && col < 27 && row < 15) continue;
-      box(building, .874, .035, .407, x, .03, z, paving[(row * 17 + col * 7) % paving.length]);
-    }
+  const concrete = material(0xc5b094);
+  for (let index = 0; index < 14; index++) {
+    const height = .145 * (index + 1);
+    box(building, 2.42, height, .34, -13.07, height / 2, 4.17 - index * .32, concrete, { cast: true });
   }
-  box(building, 5.5, .057, 4.45, 4.76, .07, 7.11, surface(0x627947));
-  box(building, 51, .035, 5.0, 0, -.024, 13.5, surface(0x585956));
+  for (const x of [-14.45, -11.69]) {
+    box(building, .25, .26, 4.67, x, .42, 2.06, concrete, { slope: 0, cast: true }).rotation.x = .415;
+  }
+  box(building, 4.45, .55, .24, -16.8, .26, 2.2, concrete, { cast: true });
+
+  function floor(zone, left, right, front, rear, y) {
+    quad(building, zone, [[left, y, rear], [right, y, rear], [right, y, front], [left, y, front]], undefined, tile);
+  }
+  box(building, 37, .12, 21, .5, -.029, 2.2, concrete);
+  for (let x = -18; x < 19; x += 2.4) {
+    for (let z = -8.1; z < 12.5; z += 2.4) floor('paving', x, x + 2.4, z + 2.4, z, .034);
+  }
+  box(building, 4.7, 1.94, 6.8, -15.95, .96, -1.67, concrete, { cast: true });
+  floor('lawn', -18.3, -13.6, 1.61, -5.06, 1.944);
+  box(building, 2.45, 1.97, 3.75, -13.07, .975, -1.96, concrete);
+  floor('paving', -14.27, -11.87, -.095, -3.76, 1.987);
+  for (const [x, z, w, d] of [[5.9, 8.15, 5.3, 3.8], [-12.5, 9.7, 4.6, 1.62], [1.5, 11.45, 7.2, 1.0]]) {
+    box(building, w + .22, .095, d + .22, x, .052, z, concrete);
+    floor('lawn', x - w / 2, x + w / 2, z + d / 2, z - d / 2, .106);
+  }
+  for (let x = -39; x < 39; x += 4.8) floor('road', x, x + 4.8, 19.5, 13.45, .012);
 
   building.updateMatrixWorld(true);
-  for (const [material, meshes] of batches) {
-    const batch = new THREE.InstancedMesh(geometry, material, meshes.length);
+  for (const [surface, pieces] of panels) {
+    const geometries = pieces.map(mesh => {
+      mesh.geometry.applyMatrix4(mesh.matrixWorld);
+      mesh.removeFromParent();
+      return mesh.geometry;
+    });
+    const merged = new THREE.Mesh(mergeGeometries(geometries), surface);
+    merged.receiveShadow = surface === tile;
+    building.add(merged);
+    if (surface === photo) blockers.push(merged);
+    geometries.forEach(geometry => geometry.dispose());
+  }
+  for (const {surface, cast, objects} of meshes.values()) {
+    const batch = new THREE.InstancedMesh(cube, surface, objects.length);
     batch.receiveShadow = true;
-    batch.castShadow = fins.includes(material);
-    meshes.forEach((mesh, index) => {
-      matrix.copy(mesh.matrixWorld);
-      batch.setMatrixAt(index, matrix);
+    batch.castShadow = cast;
+    objects.forEach((mesh, index) => {
+      batch.setMatrixAt(index, mesh.matrixWorld);
       mesh.removeFromParent();
     });
     building.add(batch);
@@ -473,10 +582,16 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   renderer.shadowMap.needsUpdate = true;
 
   const scene = new THREE.Scene();
-  const maps = makeSurfaceMaps();
-  const sun = makeEnvironment(scene, maps);
-  const { targets, blockers } = makeHotel(scene, maps);
+  const grassTexture = makeGrassTexture();
+  const sun = makeEnvironment(scene, grassTexture);
+  let pendingMaps = 2;
   let disposed = false;
+  let fallbackView;
+  let queuedEntry = false;
+  const atlas = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}media/hotel-facades.webp`, environmentReady, undefined, showFallback);
+  atlas.colorSpace = THREE.SRGBColorSpace;
+  atlas.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const { targets, blockers } = makeHotel(scene, atlas);
   const valley = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}media/hotel-valley.webp`, texture => {
     if (disposed) return;
     scene.background = texture;
@@ -498,8 +613,8 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   scene.add(outline);
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
-  const camera = new THREE.PerspectiveCamera(38, 1, .05, 290);
-  const focus = new THREE.Vector3(1.7, 5.1, -.1);
+  const camera = new THREE.PerspectiveCamera(40.5, 1, .05, 290);
+  const focus = new THREE.Vector3(1.7, 5.6, 1.15);
   const cameraOffset = new THREE.Spherical(37, START_POLAR_ANGLE, START_ANGLE);
   const desired = cameraOffset.clone();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -517,12 +632,19 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
 
   function environmentReady() {
     if (disposed) return;
-    canvas.dataset.environment = 'ready';
+    pendingMaps -= 1;
     requestRender();
   }
 
+  function showFallback() {
+    if (disposed) return;
+    disposeModel();
+    fallbackView = makeFallback(container, events);
+    if (queuedEntry) fallbackView.enter();
+  }
+
   function requestRender() {
-    if (!frame) frame = window.requestAnimationFrame(render);
+    if (!disposed && pendingMaps === 0 && !frame) frame = window.requestAnimationFrame(render);
   }
 
   function render(now) {
@@ -548,6 +670,11 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
     camera.position.setFromSpherical(cameraOffset).add(focus);
     camera.lookAt(focus);
     renderer.render(scene, camera);
+    canvas.dataset.environment = 'ready';
+    if (queuedEntry) {
+      queuedEntry = false;
+      enter();
+    }
     if (
       Math.abs(desired.theta - cameraOffset.theta) > 0.0001 ||
       Math.abs(desired.phi - cameraOffset.phi) > 0.0001 ||
@@ -605,6 +732,10 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
       events.select();
       return;
     }
+    if (canvas.dataset.environment !== 'ready') {
+      queuedEntry = true;
+      return;
+    }
     target = target?.isMesh ? target : centeredWindow();
     if (!target) {
       events.select();
@@ -633,7 +764,7 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
     if (clientWidth === 0 || clientHeight === 0) return;
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
-    distance = Math.max(38.5, 43 / camera.aspect);
+    distance = Math.max(33.7, 42 / camera.aspect);
     desired.radius = distance / zoomFactor;
     cameraOffset.radius = desired.radius;
     renderer.setSize(clientWidth, clientHeight, false);
@@ -672,33 +803,40 @@ export function mountHotel(container, { onSelect = () => {}, onEnterProgress = (
   observer.observe(container);
   resize();
 
+  function disposeModel() {
+    if (disposed) return;
+    disposed = true;
+    valley.dispose();
+    atlas.dispose();
+    sun.shadow.dispose();
+    grassTexture.dispose();
+    window.cancelAnimationFrame(frame);
+    disconnect();
+    canvas.removeEventListener('pointerleave', clearHover);
+    observer.disconnect();
+    const geometries = new Set();
+    const materials = new Set();
+    scene.traverse(object => {
+      if (!object.isMesh && !object.isLineSegments) return;
+      geometries.add(object.geometry);
+      materials.add(object.material);
+      if (object.isInstancedMesh) object.dispose();
+    });
+    geometries.forEach(geometry => geometry.dispose());
+    materials.forEach(material => material.dispose());
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  }
+
   return {
-    enter,
-    rotate: actions.orbit,
-    zoom: actions.zoom,
-    reset: actions.reset,
+    enter: () => (fallbackView?.enter ?? enter)(),
+    rotate: (...args) => (fallbackView?.rotate ?? actions.orbit)(...args),
+    zoom: delta => (fallbackView?.zoom ?? actions.zoom)(delta),
+    reset: () => (fallbackView?.reset ?? actions.reset)(),
     destroy() {
-      disposed = true;
-      valley.dispose();
-      sun.shadow.dispose();
-      Object.values(maps).forEach(texture => texture.dispose());
-      window.cancelAnimationFrame(frame);
-      disconnect();
-      canvas.removeEventListener('pointerleave', clearHover);
-      observer.disconnect();
-      const geometries = new Set();
-      const materials = new Set();
-      scene.traverse(object => {
-        if (!object.isMesh && !object.isLineSegments) return;
-        geometries.add(object.geometry);
-        materials.add(object.material);
-        if (object.isInstancedMesh) object.dispose();
-      });
-      geometries.forEach(geometry => geometry.dispose());
-      materials.forEach(material => material.dispose());
-      renderer.dispose();
-      renderer.forceContextLoss();
-      canvas.remove();
+      fallbackView?.destroy();
+      disposeModel();
     },
   };
 }
